@@ -347,8 +347,8 @@ const BrowsingPage = memo(function BrowsingPage({ tab, primed }: { tab: BrowserT
   const barCleared = fullscreen || finding || searching;
   const pillBottom = collapsedPillBottom(insets.bottom, design, Platform.OS);
   const coveredBottom = obscuredBottom({ insetsScroll: Platform.OS === "ios", bar: barSlotHeight, pill: pillBottom, collapses: collapse.collapses, cleared: barCleared });
-  const obscured = underBar ? { top: insets.top, bottom: coveredBottom } : undefined;
-  const pageFitRoom = fittedBottom({ bar: barSlotHeight, cleared: barCleared, underBar, collapses: collapse.collapses, overlap: browseLayout.pageOverlap });
+  const obscured = underBar ? { top: insets.top, bottom: Platform.OS === "android" ? 0 : coveredBottom } : undefined;
+  const pageFitRoom = Platform.OS === "android" ? 0 : fittedBottom({ bar: barSlotHeight, cleared: barCleared, underBar, collapses: collapse.collapses, overlap: browseLayout.pageOverlap });
   const materialSummaryBottom = fullscreen || searching ? insets.bottom : collapse.collapsed ? pillBottom : barSlotHeight;
   const summaryBottomInset = design === "material" ? materialSummaryBottom : undefined;
   const painted = useSharedValue(false);
