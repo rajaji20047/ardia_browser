@@ -1,9 +1,12 @@
 (baked) => {
   if (window.__ardiaNightShade) return;
+  if (window.top !== window) return;
   const STYLE_ID = "ardia-night-shade";
   const VERDICT_MESSAGE = "nightShadeVerdict:";
   const CSS = "html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;background-color:#fff!important}" +
     "img,video,canvas,picture,iframe,embed,object,svg image,:not(html)[style*=\"background-image\"]{filter:invert(1) hue-rotate(180deg)!important}" +
+    ":fullscreen img,:fullscreen video,:fullscreen canvas,:fullscreen picture,:fullscreen iframe,:fullscreen embed,:fullscreen object,:fullscreen svg image,img:fullscreen,video:fullscreen,canvas:fullscreen,picture:fullscreen,iframe:fullscreen,embed:fullscreen,object:fullscreen{filter:none!important}" +
+    ":not(html)[style*=\"background-image\"] img,:not(html)[style*=\"background-image\"] video,:not(html)[style*=\"background-image\"] canvas,:fullscreen :not(html)[style*=\"background-image\"],:not(html)[style*=\"background-image\"]:fullscreen{filter:none!important}" +
     "picture img{filter:none!important}";
   const bridge = window.ardiaPage;
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
