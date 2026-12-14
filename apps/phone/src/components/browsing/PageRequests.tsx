@@ -70,6 +70,7 @@ const SYSTEM_DIALOGS = Platform.OS === "ios";
 const PRESS_ICONS: Record<PressAction, SymbolName> = {
   openInNewTab: "plusSquareOnSquare",
   openInBackground: "squareOnSquare",
+  openInIncognitoTab: "eyes",
   copyLink: "link",
   share: "squareAndArrowUp",
   download: "arrowDownCircle",
@@ -82,7 +83,7 @@ export function PressMenu({ width, height, glassSource }: { width: number; heigh
   const material = useDesign() === "material";
   if (!press) return null;
   const items: MenuItem[] = [{ heading: pressHeading(press.target) }];
-  for (const group of pressMenuGroups(press.target)) {
+  for (const group of pressMenuGroups(press.target, pressedPrivately(press.tabId))) {
     items.push("divider");
     for (const action of group) items.push({ label: PRESS_TITLES[action], icon: PRESS_ICONS[action], onPress: () => pressAction(press, action) });
   }

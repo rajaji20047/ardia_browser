@@ -194,9 +194,10 @@ test("each page request maps to its dialog or a direct answer", () => {
 
 test("the long-press menu matches Compose for links and images", () => {
   assert.deepEqual(pressMenuGroups({ kind: "link", url: "https://a/", text: "A" }), [
-    ["openInNewTab", "openInBackground"],
+    ["openInNewTab", "openInBackground", "openInIncognitoTab"],
     ["copyLink", "share", "download"],
   ]);
+  assert.deepEqual(pressMenuGroups({ kind: "link", url: "https://a/", text: "A" }, true)[0], ["openInNewTab", "openInBackground"]);
   const linked = { kind: "image" as const, url: "https://a/i.png", linkUrl: "https://a/" };
   assert.deepEqual(pressMenuGroups(linked).at(-1), ["saveImage"]);
   assert.equal(pressLinkUrl(linked), "https://a/");
@@ -250,6 +251,7 @@ test("each long-press action acts on the press it was chosen from", () => {
   const link = { tabId: "T1", target: { kind: "link" as const, url: "https://a.example/x", text: "X" } };
   assert.deepEqual(pressPlan(link, "openInNewTab", false, web), { kind: "open", url: "https://a.example/x", background: false, isPrivate: false, after: "T1" });
   assert.deepEqual(pressPlan(link, "openInBackground", true, web), { kind: "open", url: "https://a.example/x", background: true, isPrivate: true, after: "T1" });
+  assert.deepEqual(pressPlan(link, "openInIncognitoTab", false, web), { kind: "open", url: "https://a.example/x", background: false, isPrivate: true, after: "T1" });
   assert.deepEqual(pressPlan(link, "copyLink", false, web), { kind: "copy", url: "https://a.example/x" });
   assert.deepEqual(pressPlan(link, "share", false, web), { kind: "share", url: "https://a.example/x" });
   assert.deepEqual(pressPlan(link, "download", false, web), { kind: "download", pageId: "T1", url: "https://a.example/x" });

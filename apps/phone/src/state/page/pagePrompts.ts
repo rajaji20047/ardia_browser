@@ -101,10 +101,10 @@ export function confirmAnswer(request: Request, text: string, user: string, pass
 
 export type PressTarget = { kind: "link"; url: string; text: string | null } | { kind: "image"; url: string; linkUrl: string | null };
 
-export type PressAction = "openInNewTab" | "openInBackground" | "copyLink" | "share" | "download" | "saveImage";
+export type PressAction = "openInNewTab" | "openInBackground" | "openInIncognitoTab" | "copyLink" | "share" | "download" | "saveImage";
 
-export function pressMenuGroups(target: PressTarget): PressAction[][] {
-  const opens: PressAction[] = ["openInNewTab", "openInBackground"];
+export function pressMenuGroups(target: PressTarget, openerIsPrivate = false): PressAction[][] {
+  const opens: PressAction[] = openerIsPrivate ? ["openInNewTab", "openInBackground"] : ["openInNewTab", "openInBackground", "openInIncognitoTab"];
   if (target.kind === "link") return [opens, ["copyLink", "share", "download"]];
   if (target.linkUrl) return [opens, ["copyLink", "share", "download"], ["saveImage"]];
   return [opens, ["copyLink", "share", "saveImage"]];
@@ -131,7 +131,8 @@ export function pressPlan(
   switch (action) {
     case "openInNewTab":
     case "openInBackground":
-      return isWebUrl(link) ? { kind: "open", url: link, background: action === "openInBackground", isPrivate: openerIsPrivate, after: press.tabId } : { kind: "none" };
+    case "openInIncognitoTab":
+      return isWebUrl(link) ? { kind: "open", url: link, background: action === "openInBackground", isPrivate: openerIsPrivate || action === "openInIncognitoTab", after: press.tabId } : { kind: "none" };
     case "copyLink":
       return { kind: "copy", url: link };
     case "share":
@@ -146,6 +147,7 @@ export function pressPlan(
 export const PRESS_TITLES: Record<PressAction, string> = {
   openInNewTab: "Open in New Tab",
   openInBackground: "Open in Background",
+  openInIncognitoTab: "Open in Incognito Tab",
   copyLink: actionWords.copyLink,
   share: actionWords.share,
   download: "Download Linked File",

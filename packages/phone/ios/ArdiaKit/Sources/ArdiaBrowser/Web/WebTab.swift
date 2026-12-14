@@ -1181,15 +1181,22 @@ final class WebTabCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, UIS
     } else {
       preview = nil
     }
+    let openerIsPrivate = tab.isPrivate
     return UIContextMenuConfiguration(identifier: preview == nil ? nil : link as NSURL, previewProvider: preview) { [weak engine] suggested in
-      let open = UIMenu(options: .displayInline, children: [
+      var openActions = [
         UIAction(title: String(localized: "Open in New Tab"), image: UIImage(systemName: "plus.square.on.square")) { _ in
           engine?.openLink(link, from: tabID, inBackground: false)
         },
         UIAction(title: String(localized: "Open in Background"), image: UIImage(systemName: "square.on.square")) { _ in
           engine?.openLink(link, from: tabID, inBackground: true)
         },
-      ])
+      ]
+      if !openerIsPrivate {
+        openActions.append(UIAction(title: String(localized: "Open in Incognito Tab"), image: UIImage(systemName: "eyes")) { _ in
+          engine?.openLink(link, from: tabID, inBackground: false, isPrivate: true)
+        })
+      }
+      let open = UIMenu(options: .displayInline, children: openActions)
       let share = UIMenu(options: .displayInline, children: [
         UIAction(title: String(localized: "Copy Link"), image: UIImage(systemName: "link")) { _ in
           engine?.copyLink(link)

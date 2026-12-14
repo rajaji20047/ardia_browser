@@ -82,7 +82,7 @@ final class PhonePages {
       self.send(pageID, "page.processEnded", ["outcome": outcome.rawValue])
     }
     engine.onPopup = { [weak self] opener, popup in self?.popupOpened(from: opener, popup: popup) }
-    engine.onOpenLink = { [weak self] url, opener, inBackground in self?.linkOpened(url, from: opener, inBackground: inBackground) }
+    engine.onOpenLink = { [weak self] url, opener, inBackground, isPrivate in self?.linkOpened(url, from: opener, inBackground: inBackground, isPrivate: isPrivate) }
     engine.onPrivateBrowsingEnded = { [weak self] in self?.privateBrowsingEnded() }
     engine.onPageScriptController = { [weak self] controller in self?.media?.attach(to: controller) }
     PageLoginSaves.shared.start(engine)
@@ -422,10 +422,10 @@ final class PhonePages {
     send(openerID, "page.popup", ["popupId": popupID, "url": popup.url?.absoluteString, "isUserGesture": true, "isPrivate": popup.isPrivate])
   }
 
-  private func linkOpened(_ url: URL, from opener: UUID, inBackground: Bool) {
+  private func linkOpened(_ url: URL, from opener: UUID, inBackground: Bool, isPrivate requestedPrivate: Bool) {
     guard let openerID = pageIDs[opener] else { return }
     let popupID = UUID().uuidString
-    let isPrivate = engine.tabs.isPrivate(opener)
+    let isPrivate = requestedPrivate || engine.tabs.isPrivate(opener)
     popups[popupID] = PendingPopup(tabID: nil, url: url, openerID: openerID, isPrivate: isPrivate)
     send(openerID, "page.popup", ["popupId": popupID, "url": url.absoluteString, "isUserGesture": true, "isPrivate": isPrivate, "inBackground": inBackground])
   }

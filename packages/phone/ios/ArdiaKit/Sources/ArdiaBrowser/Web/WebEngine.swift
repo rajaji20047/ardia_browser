@@ -27,7 +27,7 @@ public final class WebEngine {
   @ObservationIgnored public var onDocumentEvent: (@MainActor (UUID, PageDocumentEvent) -> Void)?
   @ObservationIgnored public var onCloseRequested: (@MainActor (UUID) -> Void)?
   @ObservationIgnored public var onPopup: (@MainActor (_ opener: WebTab, _ popup: WebTab) -> Void)?
-  @ObservationIgnored public var onOpenLink: (@MainActor (_ url: URL, _ opener: UUID, _ inBackground: Bool) -> Void)?
+  @ObservationIgnored public var onOpenLink: (@MainActor (_ url: URL, _ opener: UUID, _ inBackground: Bool, _ isPrivate: Bool) -> Void)?
   @ObservationIgnored public var onPrivateBrowsingEnded: (@MainActor () -> Void)?
   @ObservationIgnored public private(set) var shownTabID: UUID?
   @ObservationIgnored public private(set) var shownTabGeneration = 0
@@ -100,12 +100,12 @@ public final class WebEngine {
     roster.page(id)
   }
 
-  public func openLink(_ url: URL, from tabID: UUID, inBackground: Bool) {
+  public func openLink(_ url: URL, from tabID: UUID, inBackground: Bool, isPrivate: Bool = false) {
     if let onOpenLink {
-      onOpenLink(url, tabID, inBackground)
+      onOpenLink(url, tabID, inBackground, isPrivate)
       return
     }
-    let tab = tabs.open(.url(url, origin: .link), placement: .after(tabID), selecting: !inBackground)
+    let tab = tabs.open(.url(url, origin: .link), placement: .after(tabID), selecting: !inBackground, isPrivate: isPrivate || tabs.isPrivate(tabID))
     if !inBackground { _ = webTab(for: tab.id) }
   }
 
