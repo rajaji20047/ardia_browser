@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version (updates over the installed build)
+        description: Release version (empty mirrors the official Android version)
         type: string
-        default: "1.0.6"
+        default: ""
 
 permissions:
   contents: write
@@ -31,6 +31,11 @@ jobs:
         run: |
           set -euo pipefail
           commit="$(git rev-parse HEAD)"
+          if [ -z "$VERSION" ]; then
+            VERSION="$(git ls-remote --tags https://github.com/ardia-browser/ardia.git 'android-v*' \
+              | sed -n 's|.*refs/tags/android-v||p' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
+          fi
+          [ -n "$VERSION" ] || { echo "no official Android version found"; exit 1; }
           planned="$(node --no-warnings apps/phone/scripts/android-version.ts "$VERSION")"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
           echo "version=$(sed -n 's/^name=//p' <<<"$planned")" >> "$GITHUB_OUTPUT"
@@ -70,7 +75,7 @@ jobs:
         uses: ./.github/actions/phonon-android
       - name: The phone app's dependencies
         run: (cd apps/phone && pnpm install --frozen-lockfile)
-      - name: Build the release APK (store, R8 on, committed debug key)
+      - name: Build the release APK (store, R8 on)
         env:
           COMMIT: ${{ steps.plan.outputs.commit }}
           VERSION: ${{ steps.plan.outputs.version }}
@@ -82,6 +87,30 @@ jobs:
           test -s "$RUNNER_TEMP/android-build/Ardia-$VERSION-r8/index.android.bundle.map"
           echo "built on: GitHub Actions run $GITHUB_RUN_ID" >> "$RUNNER_TEMP/android-build/Ardia-$VERSION.txt"
           cat "$RUNNER_TEMP/android-build/Ardia-$VERSION.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sign with the fork release key
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+          ANDROID_RELEASE_KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 }}
+          ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          [ -n "$ANDROID_RELEASE_KEYSTORE_B64" ] && [ -n "$ANDROID_RELEASE_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_RELEASE_KEY_ALIAS" ] \
+            || { echo "missing the signing secrets"; exit 1; }
+          out="$RUNNER_TEMP/android-build"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          "$tools/zipalign" -f -p 4 "$out/Ardia-$VERSION.apk" "$out/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" \
+            --ks-pass "pass:$ANDROID_RELEASE_KEYSTORE_PASSWORD" \
+            --ks-key-alias "$ANDROID_RELEASE_KEY_ALIAS" \
+            --key-pass "pass:$ANDROID_RELEASE_KEYSTORE_PASSWORD" \
+            --out "$out/signed.apk" "$out/aligned.apk"
+          "$tools/apksigner" verify --print-certs "$out/signed.apk" | head -3
+          "$tools/zipalign" -c -p 4 "$out/signed.apk"
+          mv "$out/signed.apk" "$out/Ardia-$VERSION.apk"
+          rm -f "$out/aligned.apk" "$RUNNER_TEMP/release.keystore"
+          sha256sum "$out/Ardia-$VERSION.apk" >> "$out/Ardia-$VERSION.txt"
       - if: ${{ success() && steps.gradle.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -108,6 +137,6 @@ jobs:
           tag="build-$GITHUB_RUN_NUMBER"
           gh release create "$tag" -R "$GITHUB_REPOSITORY" --draft --prerelease --latest=false \
             --target "$COMMIT" --title "Ardia $VERSION build $GITHUB_RUN_NUMBER" \
-            --notes "Ardia $VERSION (versionCode $CODE), built from $COMMIT. Updates over the installed build." \
+            --notes "Ardia $VERSION (versionCode $CODE), built from $COMMIT. Signed with the fork release key: uninstall any older Ardia build first." \
             "$RUNNER_TEMP/android-build/Ardia-$VERSION.apk" \
             "$RUNNER_TEMP/android-build/Ardia-$VERSION.txt"
