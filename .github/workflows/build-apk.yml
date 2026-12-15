@@ -36,7 +36,7 @@ jobs:
               | sed -n 's|.*refs/tags/android-v||p' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
           fi
           [ -n "$VERSION" ] || { echo "no official Android version found"; exit 1; }
-          planned="$(node --no-warnings apps/phone/scripts/android-version.ts "$VERSION")"
+          planned="$(node --no-warnings apps/android/scripts/android-version.ts "$VERSION")"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
           echo "version=$(sed -n 's/^name=//p' <<<"$planned")" >> "$GITHUB_OUTPUT"
           echo "code=$(sed -n 's/^code=//p' <<<"$planned")" >> "$GITHUB_OUTPUT"
