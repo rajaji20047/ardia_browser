@@ -302,7 +302,7 @@ function MaterialMenu({ items, place, placer, onDismiss, origin = "top", shown =
               {group.map(({ entry, index }) => {
                 if ("heading" in entry)
                   return (
-                    <Text key={`h${index}`} accessibilityRole="header" style={[materialType.titleSmall, materialStyles.menuHeading, { color: scheme.onSurfaceVariant }]}>
+                    <Text key={`h${index}`} numberOfLines={2} accessibilityRole="header" style={[materialType.titleSmall, materialStyles.menuHeading, { color: scheme.onSurfaceVariant }]}>
                       {entry.heading}
                     </Text>
                   );
@@ -476,7 +476,7 @@ function ClassicMenu({ items, place, placer, onDismiss, dimmed = false, origin =
       );
     if ("heading" in item)
       return (
-        <Text key={`h${index}`} accessibilityRole="header" style={[font.footnote, styles.heading, { paddingLeft: labelLeft(false) + PRESS, color: paint.heading }]}>
+        <Text key={`h${index}`} numberOfLines={2} accessibilityRole="header" style={[font.footnote, styles.heading, { paddingLeft: labelLeft(false) + PRESS, color: paint.heading }]}>
           {item.heading}
         </Text>
       );

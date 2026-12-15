@@ -112,7 +112,11 @@ export function pressMenuGroups(target: PressTarget, openerIsPrivate = false): P
 
 export const pressLinkUrl = (target: PressTarget) => (target.kind === "link" ? target.url : target.linkUrl ?? target.url);
 
-export const pressHeading = (target: PressTarget) => (target.kind === "link" ? target.text || target.url : target.linkUrl ?? target.url);
+export const pressHeading = (target: PressTarget) => {
+  const raw = target.kind === "link" ? target.text || target.url : target.linkUrl ?? target.url;
+  if (raw.startsWith("data:")) return target.kind === "image" ? "Image" : "Link";
+  return raw.length > 90 ? `${raw.slice(0, 87)}…` : raw;
+};
 
 export type PressPlan =
   | { kind: "open"; url: string; background: boolean; isPrivate: boolean; after: string }
