@@ -81,7 +81,6 @@ function Pane({ title, children }: { title: string; children: ReactNode }) {
 export function GeneralPane() {
   const updateDot = useUpdateDot();
   const appLinks = useEngines((s) => s.appLinks);
-  const sharing = useUsageSharing((s) => s.sharing);
   const clearsOnExit = usePreferences((p) => p.clearsDataOnExit);
   const offersDefault = offersDefaultBrowser(useDefaultBrowser((s) => s.status));
   useEffect(() => {
@@ -100,8 +99,6 @@ export function GeneralPane() {
       <Group header="Privacy">
         <NavRow title="Clear browsing data" detail="History, cookies and cached files." divider onPress={() => pushSettings({ page: "clearData" })} />
         <ToggleRow title={CLEAR_ON_EXIT_COPY.title} detail={CLEAR_ON_EXIT_COPY.detail} value={clearsOnExit} divider onChange={setClearsDataOnExit} />
-        <ToggleRow title={PHONE_SHARING_COPY.toggle} value={sharing} divider onChange={(on) => setUsageSharing(on, "settings")} />
-        <NavRow title={PHONE_SHARING_COPY.whatsSent} onPress={() => pushSettings({ page: "whatsSent" })} />
       </Group>
       <Group header="About">
         <NavRow title="Set up Ardia again" detail="Shows the welcome screens again." chevron={false} divider onPress={showOnboardingFromSettings} />

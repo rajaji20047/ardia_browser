@@ -15,6 +15,7 @@ export function StartSearchBar({ dark }: { dark: boolean }) {
     <View testID="startSearchBar" style={[styles.bar, { backgroundColor: roles.fieldFill, borderColor: roles.fieldStroke }]}>
       <MenuTrigger
         frost={null}
+        drawn
         trigger="tap"
         fixedOrder
         dark={dark}
@@ -32,7 +33,7 @@ export function StartSearchBar({ dark }: { dark: boolean }) {
             onPress={onPress}
             style={styles.engine}
           >
-            <Text numberOfLines={1} style={[font.callout, styles.engineName, { color: roles.foregroundPrimary }]}>
+            <Text numberOfLines={1} style={[font.callout, styles.text, styles.engineName, { color: roles.foregroundPrimary }]}>
               {selected?.name ?? "Google"}
             </Text>
             <Symbol name="chevronDown" size={11} color={roles.foregroundSecondary} />
@@ -48,7 +49,7 @@ export function StartSearchBar({ dark }: { dark: boolean }) {
         style={styles.field}
       >
         <Symbol name="magnifyingglass" size={17} color={roles.foregroundSecondary} />
-        <Text numberOfLines={1} style={[font.body, { color: roles.secondaryLabel }]}>
+        <Text numberOfLines={1} style={[font.body, styles.text, { color: roles.secondaryLabel }]}>
           {TRAY_PLACEHOLDER}
         </Text>
       </Pressable>
@@ -64,11 +65,12 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 26,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingLeft: 6,
-    paddingRight: 18,
+    paddingLeft: 8,
+    paddingRight: 20,
   },
-  engine: { flexDirection: "row", alignItems: "center", gap: 4, height: 40, paddingHorizontal: 12, borderRadius: 20 },
+  engine: { flexDirection: "row", alignItems: "center", gap: 5, height: 40, paddingHorizontal: 14, borderRadius: 20 },
   engineName: { fontWeight: "600" },
   divider: { width: StyleSheet.hairlineWidth, height: 24, marginHorizontal: 4 },
-  field: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, height: 52 },
+  field: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingLeft: 10 },
+  text: { includeFontPadding: false, textAlignVertical: "center" },
 });

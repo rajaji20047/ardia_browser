@@ -8,6 +8,7 @@
     ":fullscreen img,:fullscreen video,:fullscreen canvas,:fullscreen picture,:fullscreen iframe,:fullscreen embed,:fullscreen object,:fullscreen svg image,img:fullscreen,video:fullscreen,canvas:fullscreen,picture:fullscreen,iframe:fullscreen,embed:fullscreen,object:fullscreen{filter:none!important}" +
     ":not(html)[style*=\"background-image\"] img,:not(html)[style*=\"background-image\"] video,:not(html)[style*=\"background-image\"] canvas,:fullscreen :not(html)[style*=\"background-image\"],:not(html)[style*=\"background-image\"]:fullscreen{filter:none!important}" +
     "picture img{filter:none!important}";
+  const CSS_DARK = "html{filter:contrast(1.15) brightness(0.95)!important;background-color:#000!important}";
   const bridge = window.ardiaPage;
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
   const host = location.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
@@ -37,34 +38,34 @@
     }
     return early && stylesPending() ? null : true;
   };
-  const setStyle = (on) => {
+  const setStyle = (kind) => {
     let style = document.getElementById(STYLE_ID);
-    if (!on) {
+    if (!kind) {
       if (style) style.remove();
       return;
     }
     const parent = document.head || document.documentElement;
-    if (!parent || (style && style.parentNode === parent)) return;
+    if (!parent) return;
     if (!style) {
       style = document.createElement("style");
       style.id = STYLE_ID;
-      style.textContent = CSS;
     }
-    parent.appendChild(style);
+    style.textContent = kind === "dark" ? CSS_DARK : CSS;
+    if (style.parentNode !== parent) parent.appendChild(style);
   };
   const wanted = () => mode === "always" || (mode === "automatic" && prefersDark.matches);
   const measure = (early) => {
-    const shaded = !!document.getElementById(STYLE_ID);
-    setStyle(false);
+    const shaded = document.getElementById(STYLE_ID)?.textContent === CSS_DARK ? "dark" : document.getElementById(STYLE_ID) ? "light" : null;
+    setStyle(null);
     const light = pageIsLight(early);
-    setStyle(light === null ? shaded : light);
+    setStyle(light === null ? shaded : light ? "light" : "dark");
     return light === null ? null : light ? "light" : "dark";
   };
   const apply = () => {
     if (mode === null) return;
-    if (!wanted()) return setStyle(false);
+    if (!wanted()) return setStyle(null);
     const loading = document.readyState === "loading";
-    if (!document.body || (loading && given !== "unknown")) return setStyle(given === "light");
+    if (!document.body || (loading && given !== "unknown")) return setStyle(given === "unknown" ? null : given);
     const measured = measure(loading);
     if (loading || measured === given) return;
     given = measured;

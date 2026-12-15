@@ -464,30 +464,11 @@ function AllSet() {
         )
       }
     >
-      <SharingChoice />
       <OnboardingAction title="Start Browsing" onPress={finishOnboarding} />
     </Page>
   );
 }
 
-function SharingChoice() {
-  const theme = useTheme();
-  const material = useDesign() === "material";
-  const sharing = useUsageSharing((s) => s.sharing);
-  const onChange = (on: boolean) => setUsageSharing(on, "onboarding");
-  return (
-    <View style={styles.sharing}>
-      {material ? (
-        <MaterialOnboardingList rows={[{ title: PHONE_SHARING_COPY.toggle, toggle: { checked: sharing, onChange } }]} />
-      ) : (
-        <View style={[styles.sharingCard, { backgroundColor: theme.groupFill }]}>
-          <ToggleRow title={PHONE_SHARING_COPY.toggle} icon="checkmarkShield" tint={settingsTint.neutral} value={sharing} onChange={onChange} />
-        </View>
-      )}
-      <Text style={[font.footnote, styles.centered, { color: material ? theme.secondaryLabel : (theme.dark ? onboardingInk.dark : onboardingInk.light).subtitle }]}>{PHONE_SHARING_COPY.onboardingNote}</Text>
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   scrolled: { flexGrow: 1, minHeight: onboardingLayout.minPage },
