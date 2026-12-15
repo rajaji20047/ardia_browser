@@ -14,6 +14,7 @@ import { actionWords, destinationWords } from "../../lib/sharedWords";
 import { chromeLayout, controlSize, floatingBarLayout, FrostSource, GlassSource, iPhoneOr, space, START_FROST, startLayout, startMotion, tabsCurve, tabsLayout, useBackdropDark, useReduceMotion, type SymbolName } from "../ui";
 import { BarGlassGroup, useBarSystemGlass } from "../browsing/BarGlass";
 import { UntintedBar } from "../browsing/barTint";
+import { HomeExtras } from "./HomeExtras";
 import { StartCircleButton } from "./StartBarButtons";
 import { useUpdateDot } from "../../state/appUpdate/store";
 import { PlusMenuButton } from "../tabs/ChromeButtons";
@@ -73,6 +74,9 @@ export function StartPage() {
         <StartSpaces geometry={geometry} dark={dark} incognito={incognito} interactive={!trayUp} />
         <Animated.View testID="startContent" {...hidden} style={[styles.mark, { paddingBottom: height - barTop }, contentStyle]}>
           <StartMark incognito={incognito} />
+          <View style={{ width: Math.min(560, width - 48) }}>
+            <HomeExtras dark={dark} />
+          </View>
         </Animated.View>
       </FrostSource>
       <GlassSource name={START_FROST}>

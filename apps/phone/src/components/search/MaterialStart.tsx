@@ -13,6 +13,7 @@ import { IncognitoMark } from "../ui/IncognitoMark";
 import { MaterialBottomBar } from "../ui/MaterialBottomBar";
 import { useMaterialTheme } from "../ui/materialTheme";
 import { materialBottomBar, materialDuration, materialMotion, materialMove, materialSize, materialType } from "../ui/materialTokens";
+import { HomeExtras } from "./HomeExtras";
 import { StartMark } from "./StartSpaces";
 import { reducedMotionMs } from "../ui/motion";
 import { boundedBottomBarSide } from "../../lib/bottomBarSpan";
@@ -88,6 +89,9 @@ export function MaterialStart() {
             <StartMark incognito={incognito} markColor={ink} />
           )}
           {incognito ? <Text style={[materialType.titleMedium, { color: ink }]}>You’re browsing Incognito</Text> : null}
+          <View style={{ width: Math.min(560, width - 2 * side) }}>
+            <HomeExtras dark={incognito || theme.dark} />
+          </View>
         </View>
       </Animated.View>
       {hosted ? null : (

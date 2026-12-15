@@ -48,6 +48,8 @@ export type Preferences = {
   miniPlayerEverySpace: boolean;
   mediaSkipSeconds: MediaSkipSeconds;
   clearsDataOnExit: boolean;
+  homeShortcuts: string;
+  homeWallpaper: string;
 };
 
 export type MediaSkipSeconds = 10 | 15 | 30;
@@ -101,6 +103,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   miniPlayerEverySpace: false,
   mediaSkipSeconds: 15,
   clearsDataOnExit: false,
+  homeShortcuts: "",
+  homeWallpaper: "forest",
 };
 
 export const PREFERENCE_KEYS: Record<keyof Preferences, string> = {
@@ -139,6 +143,8 @@ export const PREFERENCE_KEYS: Record<keyof Preferences, string> = {
   miniPlayerEverySpace: "media.miniPlayerEverySpace",
   mediaSkipSeconds: "media.skipSeconds",
   clearsDataOnExit: "privacy.clearDataOnExit",
+  homeShortcuts: "home.shortcuts",
+  homeWallpaper: "home.wallpaper",
 };
 
 const oneOf =
@@ -212,6 +218,8 @@ const PARSERS: { [K in keyof Preferences]: (raw: string) => Preferences[K] | und
   miniPlayerEverySpace: flag,
   mediaSkipSeconds: (raw) => MEDIA_SKIP_CHOICES.find((choice) => String(choice) === raw),
   clearsDataOnExit: flag,
+  homeShortcuts: (raw) => raw,
+  homeWallpaper: (raw) => raw || undefined,
 };
 
 export const acceptsPreference = (name: keyof Preferences, raw: string) => PARSERS[name](raw) !== undefined;
