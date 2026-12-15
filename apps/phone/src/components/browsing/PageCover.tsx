@@ -15,7 +15,6 @@ import { noteWarmDecoded, useWarmPicture, warmDecoded } from "../../state/tabs/w
 import { TabFace, tabFill, usePageTheme, useTheme } from "../ui";
 import { tabSwitchCuts } from "../../state/browse/tabSwitch";
 import { pageReportsDrawn } from "@ardia/phone-native";
-import { PageLoadingPlaceholder } from "./PageLoadingPlaceholder";
 import { pageWords } from "../../lib/sharedWords";
 import { destination, destinationCovers, destinationFaceShows } from "../../state/browse/destination";
 import { deckPullGrowing, growingPageIsLive, pageBarShown } from "../../state/browse/deckPull";
@@ -212,7 +211,7 @@ export const PageCover = memo(function PageCover({ tab }: { tab: BrowserTab }) {
       importantForAccessibility={"no-hide-descendants"}
       accessibilityElementsHidden={!spoken}
       onLayout={face.kind === "card" && face.cardWidth ? laidOut : undefined}
-      style={[StyleSheet.absoluteFill, { backgroundColor: theme.canvas }, style]}
+      style={[StyleSheet.absoluteFill, face.kind === "placeholder" ? null : { backgroundColor: theme.canvas }, style]}
     >
       {warm ? (
         <Image testID="pageCoverWarmPicture" source={{ uri: warm.uri }} fadeDuration={0} style={[styles.warm, { left: warm.frame.x, top: warm.frame.y, width: warm.frame.width, height: warm.frame.height }]} />
@@ -220,9 +219,7 @@ export const PageCover = memo(function PageCover({ tab }: { tab: BrowserTab }) {
         <AtCardScale cardWidth={face.cardWidth} box={box}>
           <TabFace tab={{ ...tab, snapshotFileName: face.picture }} title={face.title} host={face.host} tone={tone?.top ?? null} roles={theme} paintedAs={`cover:${tab.id}`} />
         </AtCardScale>
-      ) : (
-        <PageLoadingPlaceholder tab={tab} />
-      )}
+      ) : null}
     </Animated.View>
   );
 });
