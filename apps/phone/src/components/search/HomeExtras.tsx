@@ -41,15 +41,31 @@ const hostOf = (url: string) => {
   }
 };
 
-export function HomeExtras({ dark }: { dark: boolean }) {
-  const rawShortcuts = usePreferences((p) => p.homeShortcuts);
+export function HomeClock({ dark }: { dark: boolean }) {
   const wallpaper = usePreferences((p) => p.homeWallpaper);
-  const shortcuts = useMemo(() => parseShortcuts(rawShortcuts), [rawShortcuts]);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(timer);
   }, []);
+  const ink = dark ? "#f2f2f2" : "#1c1c1e";
+  const faint = dark ? "rgba(242,242,242,0.65)" : "rgba(28,28,30,0.6)";
+  const cycleWallpaper = () => {
+    const next = WALLPAPER_ORDER[(WALLPAPER_ORDER.indexOf(wallpaper) + 1) % WALLPAPER_ORDER.length]!;
+    savePreference("homeWallpaper", next);
+  };
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Change home colour" onPress={cycleWallpaper} style={styles.clock}>
+      <Text style={[styles.time, { color: ink }]}>{now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Text>
+      <Text style={[styles.date, { color: faint }]}>{now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</Text>
+    </Pressable>
+  );
+}
+
+export function HomeExtras({ dark }: { dark: boolean }) {
+  const rawShortcuts = usePreferences((p) => p.homeShortcuts);
+  const wallpaper = usePreferences((p) => p.homeWallpaper);
+  const shortcuts = useMemo(() => parseShortcuts(rawShortcuts), [rawShortcuts]);
   const recent = useMemo(() => {
     try {
       const shortcutHosts = new Set(shortcuts.map((s) => hostOf(s.url)));
@@ -63,12 +79,6 @@ export function HomeExtras({ dark }: { dark: boolean }) {
   }, [shortcuts]);
   const ink = dark ? "#f2f2f2" : "#1c1c1e";
   const faint = dark ? "rgba(242,242,242,0.65)" : "rgba(28,28,30,0.6)";
-  const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const date = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
-  const cycleWallpaper = () => {
-    const next = WALLPAPER_ORDER[(WALLPAPER_ORDER.indexOf(wallpaper) + 1) % WALLPAPER_ORDER.length]!;
-    savePreference("homeWallpaper", next);
-  };
   const removeShortcut = (url: string) =>
     savePreference("homeShortcuts", JSON.stringify(shortcuts.filter((s) => s.url !== url)));
   const addRecentAsShortcut = () => {
@@ -79,10 +89,6 @@ export function HomeExtras({ dark }: { dark: boolean }) {
   };
   return (
     <View testID="homeExtras" style={[styles.card, { backgroundColor: WALLPAPERS[wallpaper] ?? WALLPAPERS.none }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Change home colour" onPress={cycleWallpaper} style={styles.clock}>
-        <Text style={[styles.time, { color: ink }]}>{time}</Text>
-        <Text style={[styles.date, { color: faint }]}>{date}</Text>
-      </Pressable>
       <View style={styles.grid}>
         {shortcuts.map((shortcut) => (
           <Pressable
@@ -132,7 +138,7 @@ export function HomeExtras({ dark }: { dark: boolean }) {
 
 const styles = StyleSheet.create({
   card: { alignSelf: "stretch", borderRadius: 28, paddingVertical: 18, paddingHorizontal: 18, marginTop: 24 },
-  clock: { alignItems: "center", marginBottom: 16 },
+  clock: { alignItems: "center", marginBottom: 20 },
   time: { fontSize: 40, fontWeight: "300" },
   date: { fontSize: 14, marginTop: 2 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 14 },

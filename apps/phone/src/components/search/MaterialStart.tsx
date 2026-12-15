@@ -13,7 +13,7 @@ import { IncognitoMark } from "../ui/IncognitoMark";
 import { MaterialBottomBar } from "../ui/MaterialBottomBar";
 import { useMaterialTheme } from "../ui/materialTheme";
 import { materialBottomBar, materialDuration, materialMotion, materialMove, materialSize, materialType } from "../ui/materialTokens";
-import { HomeExtras } from "./HomeExtras";
+import { HomeClock, HomeExtras } from "./HomeExtras";
 import { StartMark } from "./StartSpaces";
 import { reducedMotionMs } from "../ui/motion";
 import { boundedBottomBarSide } from "../../lib/bottomBarSpan";
@@ -83,6 +83,7 @@ export function MaterialStart() {
         style={[styles.center, { paddingLeft: side, paddingRight: side }, fade]}
       >
         <View pointerEvents="box-none" style={styles.logo}>
+          <HomeClock dark={incognito || theme.dark} />
           {hasTabs ? (
             incognito ? <IncognitoMark size={browseLayout.logoWidth} color={ink} /> : <ArdiaLogo width={browseLayout.logoWidth} />
           ) : (
