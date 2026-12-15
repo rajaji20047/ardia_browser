@@ -27,7 +27,7 @@ function parseShortcuts(raw: string): Shortcut[] {
   if (!raw) return DEFAULT_SHORTCUTS;
   try {
     const parsed = JSON.parse(raw) as Shortcut[];
-    return Array.isArray(parsed) ? parsed.filter((s) => s && s.name && s.url) : DEFAULT_SHORTCUTS;
+    return Array.isArray(parsed) ? parsed.filter((s) => s && typeof s.name === "string" && typeof s.url === "string" && typeof s.color === "string") : DEFAULT_SHORTCUTS;
   } catch {
     return DEFAULT_SHORTCUTS;
   }
@@ -66,6 +66,11 @@ export function HomeExtras({ dark }: { dark: boolean }) {
   const rawShortcuts = usePreferences((p) => p.homeShortcuts);
   const wallpaper = usePreferences((p) => p.homeWallpaper);
   const shortcuts = useMemo(() => parseShortcuts(rawShortcuts), [rawShortcuts]);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((t) => t + 1), 5000);
+    return () => clearInterval(timer);
+  }, []);
   const recent = useMemo(() => {
     try {
       const shortcutHosts = new Set(shortcuts.map((s) => hostOf(s.url)));
@@ -76,7 +81,7 @@ export function HomeExtras({ dark }: { dark: boolean }) {
     } catch {
       return [];
     }
-  }, [shortcuts]);
+  }, [shortcuts, tick]);
   const ink = dark ? "#f2f2f2" : "#1c1c1e";
   const faint = dark ? "rgba(242,242,242,0.65)" : "rgba(28,28,30,0.6)";
   const removeShortcut = (url: string) =>
@@ -84,8 +89,8 @@ export function HomeExtras({ dark }: { dark: boolean }) {
   const addRecentAsShortcut = () => {
     const row = recent[0];
     if (!row) return;
-    const name = (row.title || hostOf(row.url)).slice(0, 14);
-    savePreference("homeShortcuts", JSON.stringify([...shortcuts, { name, url: row.url, color: "#4a6741" }].slice(0, 8)));
+    const name = hostOf(row.url).slice(0, 14);
+    savePreference("homeShortcuts", JSON.stringify([...shortcuts, { name, url: `https://${hostOf(row.url)}`, color: "#4a6741" }].slice(0, 8)));
   };
   return (
     <View testID="homeExtras" style={[styles.card, { backgroundColor: WALLPAPERS[wallpaper] ?? WALLPAPERS.none }]}>
@@ -107,6 +112,14 @@ export function HomeExtras({ dark }: { dark: boolean }) {
             </Text>
           </Pressable>
         ))}
+        {!shortcuts.length ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Restore default shortcuts" onPress={() => savePreference("homeShortcuts", "")} style={styles.tile}>
+            <View style={[styles.badge, styles.addBadge]}>
+              <Text style={[styles.badgeText, { color: ink }]}>+</Text>
+            </View>
+            <Text numberOfLines={1} style={[styles.tileName, { color: ink }]}>Defaults</Text>
+          </Pressable>
+        ) : null}
         {shortcuts.length < 8 && recent.length ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Add recent site as shortcut" onPress={addRecentAsShortcut} style={styles.tile}>
             <View style={[styles.badge, styles.addBadge]}>

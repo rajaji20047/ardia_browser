@@ -110,6 +110,8 @@ jobs:
           "$tools/zipalign" -c -p 4 "$out/signed.apk"
           mv "$out/signed.apk" "$out/Ardia-$VERSION.apk"
           rm -f "$out/aligned.apk" "$RUNNER_TEMP/release.keystore"
+          sed -i '/^signer sha256:/d; /^sha256:/d; /^apk:/d' "$out/Ardia-$VERSION.txt"
+          echo "apk: Ardia-$VERSION.apk ($(wc -c < "$out/Ardia-$VERSION.apk" | tr -d ' ') bytes)" >> "$out/Ardia-$VERSION.txt"
           sha256sum "$out/Ardia-$VERSION.apk" >> "$out/Ardia-$VERSION.txt"
       - if: ${{ success() && steps.gradle.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

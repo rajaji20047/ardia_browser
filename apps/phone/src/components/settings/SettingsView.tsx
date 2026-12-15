@@ -18,7 +18,6 @@ import { setConnectPhrase } from "../../state/sync/connectDraft";
 import { SyncPage } from "../sync/SyncPage";
 import { DefaultBrowserPage } from "./DefaultBrowserPage";
 import { PasswordsPage } from "./PasswordsPage";
-import { WhatsSentPage } from "./WhatsSentPage";
 import { popSettings, popSettingsIf, pushSettings, settingsCategoryFor, settingsRouteKey, type SettingsCategory } from "../../state/settings/nav";
 import { ExpoSettingsStack } from "./ExpoSettingsStack";
 import { BrowseForMePage } from "./BrowseForMePage";
@@ -91,7 +90,7 @@ export function SettingsPageFor({ route }: { route: SettingsRoute }) {
     case "talkToMeNotices":
       return <TalkToMeNoticesPage />;
     case "whatsSent":
-      return <WhatsSentPage />;
+      return <AboutPage />;
     case "browseForMe":
       return <BrowseForMePage />;
     case "pageSummary":

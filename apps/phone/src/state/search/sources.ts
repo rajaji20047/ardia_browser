@@ -25,7 +25,7 @@ export function recentSearches(rows: readonly HistoryRow[], limit = RECENT_SEARC
     if (queries.length >= limit) break;
     const query = searchQuery(row.url);
     if (!query || seen.has(query.toLowerCase())) continue;
-    if (query.length > 24 && !query.includes(" ") && /^[A-Za-z0-9_-]+$/.test(query)) continue;
+    if (query.length > 24 && !query.includes(" ") && /^[A-Za-z0-9_.-]+$/.test(query)) continue;
     seen.add(query.toLowerCase());
     queries.push(query);
   }

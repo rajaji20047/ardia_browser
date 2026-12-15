@@ -67,6 +67,7 @@
     if (!wanted()) return setStyle(null);
     const loading = document.readyState === "loading";
     if (!document.body || (loading && given !== "unknown")) return setStyle(given === "unknown" ? null : given);
+    if (!loading && given !== "unknown") return setStyle(given);
     const measured = measure(loading);
     if (loading || measured === given) return;
     given = measured;
