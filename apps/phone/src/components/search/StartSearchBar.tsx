@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { newTab } from "../../state/browse/store";
-import { setSearchEngine, useEngines } from "../../state/settings/actions";
+import { refreshSettings, setSearchEngine, useEngines } from "../../state/settings/actions";
+import { FALLBACK_ENGINES } from "../../state/settings/settingsRules";
 import { usePreferences } from "../../state/settings/hooks";
 import { font, rolesFor, Symbol } from "../ui";
 import { MenuTrigger } from "../ui/MenuTrigger";
@@ -8,7 +10,11 @@ import { TRAY_PLACEHOLDER } from "./TrayInput";
 
 export function StartSearchBar({ dark }: { dark: boolean }) {
   const roles = rolesFor(dark);
-  const engines = useEngines((s) => s.engines);
+  const loaded = useEngines((s) => s.engines);
+  const engines = loaded.length ? loaded : FALLBACK_ENGINES;
+  useEffect(() => {
+    void refreshSettings();
+  }, []);
   const selectedId = usePreferences((p) => p.searchEngineId);
   const selected = engines.find((engine) => engine.id === selectedId);
   return (
