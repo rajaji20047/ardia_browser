@@ -848,9 +848,25 @@ function pageEvent(event: PageEngineEvent) {
     case "page.fullscreen":
       storeFullscreen(event.pageId, event.isFullscreen);
       return;
-    case "page.popup":
-      void openPopup(event.pageId, event.popupId, event.url, event.isPrivate, event.inBackground === true);
+    case "page.popup": {
+      const mode = currentPreferences().popupBlocker;
+      if (mode === "on") {
+        void settled(() => pages.dismissPopup(event.popupId), false);
+        showToast({ title: "Popup blocked", icon: "blocking" });
+      } else if (mode === "ask") {
+        let opened = false;
+        showToast({
+          title: "Popup blocked",
+          detail: event.url ?? undefined,
+          icon: "blocking",
+          action: { label: "Open", run: () => { opened = true; void openPopup(event.pageId, event.popupId, event.url, event.isPrivate, event.inBackground === true); } },
+        });
+        setTimeout(() => { if (!opened) void settled(() => pages.dismissPopup(event.popupId), false); }, 8000);
+      } else {
+        void openPopup(event.pageId, event.popupId, event.url, event.isPrivate, event.inBackground === true);
+      }
       return;
+    }
     case "page.download":
       downloadStarted(event);
       return;

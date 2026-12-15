@@ -7,6 +7,7 @@ import type { SitePermissionGrant } from "../../platform/pages";
 import { refreshSitePermissions, revokeSiteAccess, useSitePermissions } from "../../state/settings/sitePermissions";
 import { setBlockingCategory, setCollapsesBottomBar, setDefaultNightShade, setSwipeNavigation, setSearchEngine, useBlocking, useEngines } from "../../state/settings/actions";
 import { usePreferences } from "../../state/settings/hooks";
+import { savePreference } from "../../state/settings/store";
 import { popSettings, pushSettings, type SettingsRoute } from "../../state/settings/nav";
 import { formatNumber } from "../../state/settings/settingsRules";
 import { Dialog, Favicon, font, settingsLayout, settingsTint, Symbol, useDesign, useTheme, type DialogButton, Press } from "../ui";
@@ -19,6 +20,12 @@ export const SWIPE_NAVIGATION = [
   { id: "screenEdges" as const, title: "Edges" },
   { id: "anywhere" as const, title: "Anywhere" },
   { id: "disabled" as const, title: "Off" },
+];
+
+export const POPUP_BLOCKER = [
+  { id: "ask" as const, title: "Always Ask" },
+  { id: "on" as const, title: "On" },
+  { id: "off" as const, title: "Off" },
 ];
 
 export const NIGHT_SHADE = [
@@ -143,6 +150,7 @@ export function SiteSettingsGroups({ openRoute }: { openRoute: (route: SettingsR
   const enabledLists = state?.lists.filter((list) => list.isEnabled).length ?? 0;
   const trusted = state?.exemptHosts.length ?? 0;
   const swipe = usePreferences((p) => p.swipeNavigation);
+  const popupBlocker = usePreferences((p) => p.popupBlocker);
   const collapses = bottomBarCollapses(design, usePreferences((p) => p.collapsesBottomBar));
   return (
     <>
@@ -158,7 +166,8 @@ export function SiteSettingsGroups({ openRoute }: { openRoute: (route: SettingsR
           onChange={(on) => setBlockingCategory("cookieBanners", on)}
         />
         <NavRow title="Filter Lists" icon="line3HorizontalDecrease" tint={settingsTint.neutral} value={formatNumber(enabledLists)} divider onPress={() => openRoute({ page: "filterLists" })} />
-        <NavRow title="Trusted Sites" icon="checkmarkShield" tint={settingsTint.green} value={trusted ? String(trusted) : "None"} onPress={() => openRoute({ page: "trustedSites" })} />
+        <NavRow title="Trusted Sites" icon="checkmarkShield" tint={settingsTint.green} value={trusted ? String(trusted) : "None"} divider onPress={() => openRoute({ page: "trustedSites" })} />
+        <PickerRow title="Popup Blocker" icon="handRaised" tint={settingsTint.ads} options={POPUP_BLOCKER} selected={popupBlocker} onSelect={(value) => savePreference("popupBlocker", value)} />
       </Group>
       <Group>
         <PickerRow title="Night Shade" icon="moonFill" tint={settingsTint.nightShade} options={NIGHT_SHADE} selected={nightShade} divider onSelect={setDefaultNightShade} />

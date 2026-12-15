@@ -50,6 +50,7 @@ export type Preferences = {
   clearsDataOnExit: boolean;
   homeShortcuts: string;
   homeWallpaper: string;
+  popupBlocker: "ask" | "on" | "off";
 };
 
 export type MediaSkipSeconds = 10 | 15 | 30;
@@ -105,6 +106,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   clearsDataOnExit: false,
   homeShortcuts: "",
   homeWallpaper: "forest",
+  popupBlocker: "ask",
 };
 
 export const PREFERENCE_KEYS: Record<keyof Preferences, string> = {
@@ -145,6 +147,7 @@ export const PREFERENCE_KEYS: Record<keyof Preferences, string> = {
   clearsDataOnExit: "privacy.clearDataOnExit",
   homeShortcuts: "home.shortcuts",
   homeWallpaper: "home.wallpaper",
+  popupBlocker: "browsing.popupBlocker",
 };
 
 const oneOf =
@@ -220,6 +223,7 @@ const PARSERS: { [K in keyof Preferences]: (raw: string) => Preferences[K] | und
   clearsDataOnExit: flag,
   homeShortcuts: (raw) => raw,
   homeWallpaper: (raw) => raw || undefined,
+  popupBlocker: oneOf(["ask", "on", "off"] as const),
 };
 
 export const acceptsPreference = (name: keyof Preferences, raw: string) => PARSERS[name](raw) !== undefined;
