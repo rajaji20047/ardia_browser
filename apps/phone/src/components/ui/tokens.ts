@@ -751,10 +751,10 @@ export const browseLayout = {
 
 export const loadWashLayout = {
   feather: 28,
-  accentAlpha: { light: 0.16, dark: 0.24 },
-  privateAlpha: { light: 0.08, dark: 0.12 },
-  materialAlpha: 0.16,
-  materialPrivateAlpha: 0.1,
+  accentAlpha: { light: 0.32, dark: 0.42 },
+  privateAlpha: { light: 0.16, dark: 0.22 },
+  materialAlpha: 0.32,
+  materialPrivateAlpha: 0.2,
 } as const;
 
 export const logoInk = {
