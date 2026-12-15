@@ -118,15 +118,7 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: ${{ steps.gradle-key.outputs.key }}-${{ steps.plan.outputs.commit }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: Ardia-${{ steps.plan.outputs.version }}
-          path: |
-            ${{ runner.temp }}/android-build/Ardia-${{ steps.plan.outputs.version }}.apk
-            ${{ runner.temp }}/android-build/Ardia-${{ steps.plan.outputs.version }}.txt
-          if-no-files-found: error
-          retention-days: 14
-      - name: Draft release with the APK
+      - name: Release with the APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.plan.outputs.version }}
@@ -135,7 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="build-$GITHUB_RUN_NUMBER"
-          gh release create "$tag" -R "$GITHUB_REPOSITORY" --draft --prerelease --latest=false \
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" \
             --target "$COMMIT" --title "Ardia $VERSION build $GITHUB_RUN_NUMBER" \
             --notes "Ardia $VERSION (versionCode $CODE), built from $COMMIT. Signed with the fork release key: uninstall any older Ardia build first." \
             "$RUNNER_TEMP/android-build/Ardia-$VERSION.apk" \
