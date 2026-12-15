@@ -160,6 +160,10 @@ class FilterLists(
             if (selection.removeAll(FilterListCatalog.OVER_PHONE_BUDGET)) store.setStrings(KEY_SELECTION, selection.sorted())
             store.setBoolean(KEY_PHONE_DEFAULTS, true)
         }
+        if (store.boolean(KEY_FORK_DEFAULTS) != true) {
+            if (selection.addAll(FilterListCatalog.FORK_DEFAULT_ON)) store.setStrings(KEY_SELECTION, selection.sorted())
+            store.setBoolean(KEY_FORK_DEFAULTS, true)
+        }
         custom = store.string(KEY_CUSTOM)?.let { text ->
             runCatching { blockingJson.decodeFromString(ListSerializer(CustomFilterList.serializer()), text) }.getOrNull()
         }.orEmpty().toMutableList()
@@ -625,6 +629,7 @@ class FilterLists(
         const val KEY_CUSTOM = "filters.custom"
         const val KEY_MINE = "filters.myFilters"
         const val KEY_PHONE_DEFAULTS = "filters.phoneDefaults"
+        const val KEY_FORK_DEFAULTS = "filters.forkDefaults"
         const val MAX_LIST_BYTES = 16_000_000
         private const val DAY_MILLIS = 86_400_000L
 
