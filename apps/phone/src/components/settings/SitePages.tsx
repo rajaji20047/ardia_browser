@@ -5,7 +5,9 @@ import { siteOrigin } from "../../lib/siteOrigin";
 import { permissionSummary, PERMISSION_NAMES, sortedPermissions } from "../../lib/sitePermissionNames";
 import type { SitePermissionGrant } from "../../platform/pages";
 import { refreshSitePermissions, revokeSiteAccess, useSitePermissions } from "../../state/settings/sitePermissions";
-import { setBlockingCategory, setCollapsesBottomBar, setDefaultNightShade, setSwipeNavigation, setSearchEngine, useBlocking, useEngines } from "../../state/settings/actions";
+import { setBlockingCategory, setCollapsesBottomBar, setDefaultNightShade, setSwipeNavigation, setSearchEngine, updateListsFromButton, useBlocking, useEngines } from "../../state/settings/actions";
+import { usePages } from "../../state/pages/store";
+import { currentTabs } from "../../state/tabs/store";
 import { usePreferences } from "../../state/settings/hooks";
 import { popSettings, pushSettings, type SettingsRoute } from "../../state/settings/nav";
 import { formatNumber } from "../../state/settings/settingsRules";
@@ -143,6 +145,7 @@ export function SiteSettingsGroups({ openRoute }: { openRoute: (route: SettingsR
   const enabledLists = state?.lists.filter((list) => list.isEnabled).length ?? 0;
   const trusted = state?.exemptHosts.length ?? 0;
   const swipe = usePreferences((p) => p.swipeNavigation);
+  const [ublockOpen, setUblockOpen] = useState(false);
   const collapses = bottomBarCollapses(design, usePreferences((p) => p.collapsesBottomBar));
   return (
     <>
@@ -158,8 +161,10 @@ export function SiteSettingsGroups({ openRoute }: { openRoute: (route: SettingsR
           onChange={(on) => setBlockingCategory("cookieBanners", on)}
         />
         <NavRow title="Filter Lists" icon="line3HorizontalDecrease" tint={settingsTint.neutral} value={formatNumber(enabledLists)} divider onPress={() => openRoute({ page: "filterLists" })} />
-        <NavRow title="Trusted Sites" icon="checkmarkShield" tint={settingsTint.green} value={trusted ? String(trusted) : "None"} onPress={() => openRoute({ page: "trustedSites" })} />
+        <NavRow title="Trusted Sites" icon="checkmarkShield" tint={settingsTint.green} value={trusted ? String(trusted) : "None"} divider onPress={() => openRoute({ page: "trustedSites" })} />
+        <NavRow title="uBlock Origin" icon="shieldLefthalf" tint={settingsTint.ads} value={state?.blocksAds ? "On" : "Off"} onPress={() => setUblockOpen(true)} />
       </Group>
+      {ublockOpen ? <UBlockPopup onClose={() => setUblockOpen(false)} openRoute={openRoute} /> : null}
       <Group>
         <PickerRow title="Night Shade" icon="moonFill" tint={settingsTint.nightShade} options={NIGHT_SHADE} selected={nightShade} divider onSelect={setDefaultNightShade} />
         <PickerRow
@@ -183,9 +188,47 @@ export function SiteSettingsGroups({ openRoute }: { openRoute: (route: SettingsR
   );
 }
 
+function UBlockPopup({ onClose, openRoute }: { onClose: () => void; openRoute: (route: SettingsRoute) => void }) {
+  const theme = useTheme();
+  const state = useBlocking((s) => s.state);
+  const busy = useBlocking((s) => s.busy);
+  const tabId = currentTabs().selectedId;
+  const blocked = usePages((s) => (tabId ? (s.navigation[tabId]?.blockedRequests ?? 0) : 0));
+  const power = Boolean(state?.blocksAds || state?.blocksTrackers || state?.hidesCookieBanners);
+  const setPower = (on: boolean) => {
+    setBlockingCategory("ads", on);
+    setBlockingCategory("trackers", on);
+    setBlockingCategory("cookieBanners", on);
+  };
+  const go = (route: SettingsRoute) => {
+    onClose();
+    openRoute(route);
+  };
+  const row = (title: string, route: SettingsRoute) => (
+    <Press kind="text" label={title} onPress={() => go(route)} style={styles.ublockRow}>
+      <Text style={[font.body, { color: theme.label }]}>{title}</Text>
+    </Press>
+  );
+  return (
+    <Dialog title="uBlock Origin" message={`${formatNumber(blocked)} blocked on this page · ${formatNumber(state?.enabledRuleCount ?? 0)} rules`} buttons={[{ title: dismissWords.done, onPress: onClose }]} onDismiss={onClose}>
+      <ToggleRow title="Power" icon="shieldLefthalf" tint={settingsTint.ads} value={power} divider onChange={setPower} />
+      <ToggleRow title="Block Ads" icon="handRaised" tint={settingsTint.ads} value={state?.blocksAds ?? true} divider onChange={(on) => setBlockingCategory("ads", on)} />
+      <ToggleRow title="Block Trackers" icon="eyeglasses" tint={settingsTint.trackers} value={state?.blocksTrackers ?? true} divider onChange={(on) => setBlockingCategory("trackers", on)} />
+      <ToggleRow title="Block Cookie Banners" icon="listBulletFill" tint={settingsTint.cookies} value={state?.hidesCookieBanners ?? true} divider onChange={(on) => setBlockingCategory("cookieBanners", on)} />
+      {row("Filter Lists", { page: "filterLists" })}
+      {row("My Filters", { page: "myFilters" })}
+      {row("Trusted Sites", { page: "trustedSites" })}
+      <Press kind="text" label="Update Lists" onPress={() => void updateListsFromButton()} style={styles.ublockRow}>
+        <Text style={[font.body, { color: theme.label }]}>{busy || state?.isUpdating ? "Updating Lists…" : "Update Lists"}</Text>
+      </Press>
+    </Dialog>
+  );
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", minHeight: settingsLayout.rowMinHeight, paddingHorizontal: settingsLayout.rowInset },
   fill: { flex: 1 },
   labelled: { gap: settingsLayout.labelGap },
   site: { gap: 12, paddingVertical: 8 },
+  ublockRow: { minHeight: settingsLayout.rowMinHeight, justifyContent: "center", paddingHorizontal: settingsLayout.rowInset },
 });
