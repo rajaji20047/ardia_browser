@@ -14,6 +14,7 @@ import { MaterialBottomBar } from "../ui/MaterialBottomBar";
 import { useMaterialTheme } from "../ui/materialTheme";
 import { materialBottomBar, materialDuration, materialMotion, materialMove, materialSize, materialType } from "../ui/materialTokens";
 import { StartMark } from "./StartSpaces";
+import { StartSearchBar } from "./StartSearchBar";
 import { reducedMotionMs } from "../ui/motion";
 import { boundedBottomBarSide } from "../../lib/bottomBarSpan";
 import type { MaterialScheme } from "@ardia/phone-native/src/materialSchemes.ts";
@@ -75,7 +76,7 @@ export function MaterialStart() {
       </Animated.View>
       <Animated.View
         testID="materialStartCenter"
-        pointerEvents={hasTabs || searching ? "none" : "box-none"}
+        pointerEvents={searching ? "none" : "box-none"}
         collapsable={false}
         importantForAccessibility={searching ? "no-hide-descendants" : "auto"}
         accessibilityElementsHidden={searching}
@@ -88,6 +89,9 @@ export function MaterialStart() {
             <StartMark incognito={incognito} markColor={ink} />
           )}
           {incognito ? <Text style={[materialType.titleMedium, { color: ink }]}>You’re browsing Incognito</Text> : null}
+          <View style={{ width: Math.min(560, width - 2 * side), marginTop: 12 }}>
+            <StartSearchBar dark={incognito || theme.dark} />
+          </View>
         </View>
       </Animated.View>
       {hosted ? null : (

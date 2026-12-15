@@ -18,6 +18,7 @@ import { StartCircleButton } from "./StartBarButtons";
 import { useUpdateDot } from "../../state/appUpdate/store";
 import { PlusMenuButton } from "../tabs/ChromeButtons";
 import { StartMark, StartSpaces, startBarCenterY, type StartGeometry } from "./StartSpaces";
+import { StartSearchBar } from "./StartSearchBar";
 import { useBottomBarLayout } from "../ui/useBottomBarLayout";
 import { prepareArchive } from "../../state/tabs/store";
 import { barSpanCenter, besideStrip, DUO_BAR } from "../../lib/bottomBarSpan";
@@ -73,6 +74,9 @@ export function StartPage() {
         <StartSpaces geometry={geometry} dark={dark} incognito={incognito} interactive={!trayUp} />
         <Animated.View testID="startContent" {...hidden} style={[styles.mark, { paddingBottom: height - barTop }, contentStyle]}>
           <StartMark incognito={incognito} />
+          <View style={[styles.search, { width: Math.min(560, width - 48) }]}>
+            <StartSearchBar dark={dark} />
+          </View>
         </Animated.View>
       </FrostSource>
       <GlassSource name={START_FROST}>
@@ -117,6 +121,7 @@ export const startPlusWidth = (span: number) => iPhoneOr(Math.max(startLayout.ba
 
 const styles = StyleSheet.create({
   mark: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  search: { marginTop: 28 },
   bar: { position: "absolute", left: 0, right: 0, height: controlSize.bar, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: START_BAR_GAP },
   group: { flex: 1, height: controlSize.bar, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: START_BAR_GAP },
   barEnds: { justifyContent: "flex-end" },
