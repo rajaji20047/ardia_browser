@@ -226,7 +226,7 @@ export function parsePreferences(stored: Record<string, string>, platform?: stri
     const value = PARSERS[name](raw);
     if (value !== undefined) out[name] = value;
   }
-  if (platform === "android") out.materialYou = stored[PREFERENCE_KEYS.materialYou] === "true" || out.interfaceStyle !== "classic";
+  if (platform === "android" && stored[PREFERENCE_KEYS.materialYou] === undefined && stored[PREFERENCE_KEYS.interfaceStyle] !== undefined) out.materialYou = false;
   return out as Preferences;
 }
 

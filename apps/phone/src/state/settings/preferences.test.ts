@@ -111,7 +111,7 @@ test("setting Glass Clarity clamps as loading does, and a missing or broken valu
   assert.equal(clampGlassClarity(undefined), 0.5);
 });
 
-test("iPhone's interface style is Glass by default, Android's is Material You, a saved Glass on Android reads as Material You, and Classic stays a choice on both", () => {
+test("iPhone's interface style is Glass by default, Android's is Material You, and a saved Glass or Classic on Android stays that choice", () => {
   assert.equal(defaultPreferences().interfaceStyle, "glass");
   assert.equal(parsePreferences({ "settings.interfaceStyle": "matchMac" }).interfaceStyle, "glass");
   assert.equal(parsePreferences({ "settings.interfaceStyle": "classic" }).interfaceStyle, "classic");
@@ -119,7 +119,8 @@ test("iPhone's interface style is Glass by default, Android's is Material You, a
   assert.equal(defaultPreferences("android").materialYou, true);
   assert.equal(defaultPreferences("ios").materialYou, false);
   assert.equal(parsePreferences({}, "android").materialYou, true);
-  assert.equal(parsePreferences({ "settings.materialYou": "false", "settings.interfaceStyle": "glass" }, "android").materialYou, true);
+  assert.equal(parsePreferences({ "settings.materialYou": "false", "settings.interfaceStyle": "glass" }, "android").materialYou, false);
+  assert.equal(parsePreferences({ "settings.interfaceStyle": "glass" }, "android").materialYou, false);
   assert.equal(parsePreferences({ "settings.materialYou": "false", "settings.interfaceStyle": "classic" }, "android").materialYou, false);
   assert.equal(parsePreferences({ "settings.interfaceStyle": "classic" }, "android").materialYou, false);
   assert.equal(parsePreferences({ "settings.materialYou": "true", "settings.interfaceStyle": "classic" }, "android").materialYou, true);

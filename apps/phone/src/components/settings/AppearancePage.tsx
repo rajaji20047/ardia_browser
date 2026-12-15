@@ -150,7 +150,7 @@ function BarTintGroup() {
 function AndroidInterfaceStyles({ material, selectedRef, onMaterialYou }: { material: boolean; selectedRef: Ref<ViewInstance>; onMaterialYou: (value: boolean) => void }) {
   const interfaceStyle = usePreferences((p) => p.interfaceStyle);
   const stacks = androidInterfaceStylesStack(useWindowDimensions().fontScale, settingsLayout.accessibilityFontScale);
-  const selected = selectedAndroidInterfaceStyle(material);
+  const selected = selectedAndroidInterfaceStyle(material, interfaceStyle);
   const select = (choice: AndroidInterfaceStyle) => {
     const next = androidInterfaceStyleChange({ material, interfaceStyle }, choice);
     if (!next) return;
@@ -171,7 +171,7 @@ function AndroidInterfaceStyles({ material, selectedRef, onMaterialYou }: { mate
 function InterfaceSpecimen({ choice, selected, stacked, selectedRef, onPress }: { choice: AndroidInterfaceStyle; selected: boolean; stacked: boolean; selectedRef?: Ref<ViewInstance>; onPress: () => void }) {
   const theme = useTheme();
   const material = choice === "material";
-  const label = material ? "Material 3" : INTERFACE_STYLE_NAMES.classic;
+  const label = material ? "Material 3" : INTERFACE_STYLE_NAMES[choice];
   return (
     <Press
       kind="text"
