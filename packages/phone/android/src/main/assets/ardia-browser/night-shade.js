@@ -8,7 +8,7 @@
     ":fullscreen img,:fullscreen video,:fullscreen canvas,:fullscreen picture,:fullscreen iframe,:fullscreen embed,:fullscreen object,:fullscreen svg image,img:fullscreen,video:fullscreen,canvas:fullscreen,picture:fullscreen,iframe:fullscreen,embed:fullscreen,object:fullscreen{filter:none!important}" +
     ":not(html)[style*=\"background-image\"] img,:not(html)[style*=\"background-image\"] video,:not(html)[style*=\"background-image\"] canvas,:fullscreen :not(html)[style*=\"background-image\"],:not(html)[style*=\"background-image\"]:fullscreen{filter:none!important}" +
     "picture img{filter:none!important}";
-  const CSS_DARK = "html{filter:contrast(1.15) brightness(0.95)!important;background-color:#000!important}";
+  const CSS_DARK = "html,body{background-color:#000!important}";
   const bridge = window.ardiaPage;
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
   const host = location.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
