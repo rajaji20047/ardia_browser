@@ -560,7 +560,8 @@ function ClassicMenu({ items, place, placer, onDismiss, dimmed = false, origin =
 }
 
 export function MenuMaterial({ source, glass = false, privately = false, dark, fill, solid, radius, style, children }: { source: string | null; glass?: boolean; privately?: boolean; dark: boolean; fill: string; solid: string; radius: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
-  if (!source || !lookIsNative() || MATERIAL) return <View style={[style, { backgroundColor: solid, borderRadius: radius }]}>{children}</View>;
+  const solidChrome = useSolidChrome();
+  if (!source || !lookIsNative() || MATERIAL || solidChrome) return <View style={[style, { backgroundColor: solid, borderRadius: radius }]}>{children}</View>;
   return (
     <LookFrost source={source} variant={glass ? "glass" : "thin"} privately={privately} overlay={glass} cornerRadius={radius} fill={ink.clear} dark={dark} style={style}>
       {glass ? null : <View testID="menuMaterialFill" pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: fill }]} />}

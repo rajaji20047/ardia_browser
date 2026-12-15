@@ -91,7 +91,7 @@ export function MaterialStart() {
           )}
           {incognito ? <Text style={[materialType.titleMedium, { color: ink }]}>You’re browsing Incognito</Text> : null}
           <View style={{ width: Math.min(560, width - 2 * side) }}>
-            <HomeExtras dark={incognito || theme.dark} />
+            {incognito ? null : <HomeExtras dark={theme.dark} />}
           </View>
         </View>
       </Animated.View>

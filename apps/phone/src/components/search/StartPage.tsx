@@ -76,7 +76,7 @@ export function StartPage() {
           <HomeClock dark={dark} />
           <StartMark incognito={incognito} />
           <View style={{ width: Math.min(560, width - 48) }}>
-            <HomeExtras dark={dark} />
+            {incognito ? null : <HomeExtras dark={dark} />}
           </View>
         </Animated.View>
       </FrostSource>

@@ -50,7 +50,8 @@
       style = document.createElement("style");
       style.id = STYLE_ID;
     }
-    style.textContent = kind === "dark" ? CSS_DARK : CSS;
+    const css = kind === "dark" ? CSS_DARK : CSS;
+    if (style.textContent !== css) style.textContent = css;
     if (style.parentNode !== parent) parent.appendChild(style);
   };
   const wanted = () => mode === "always" || (mode === "automatic" && prefersDark.matches);
