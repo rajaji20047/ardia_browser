@@ -1413,6 +1413,22 @@
     "https://raw.githubusercontent.com/abpvn/abpvn/master/filter/abpvn_ublock.txt"
    ],
    "supportURL": "https://abpvn.com/"
+  },
+  {
+   "id": "hagezi-pro-mini",
+   "title": "HaGeZi Multi PRO mini",
+   "group": "multipurpose",
+   "off": true,
+   "tags": [
+    "ads",
+    "privacy",
+    "tracking"
+   ],
+   "updateAfter": 1,
+   "urls": [
+    "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.mini.txt"
+   ],
+   "supportURL": "https://github.com/hagezi/dns-blocklists"
   }
  ]
 }

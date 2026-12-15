@@ -629,7 +629,7 @@ class FilterLists(
         const val KEY_CUSTOM = "filters.custom"
         const val KEY_MINE = "filters.myFilters"
         const val KEY_PHONE_DEFAULTS = "filters.phoneDefaults"
-        const val KEY_FORK_DEFAULTS = "filters.forkDefaults"
+        const val KEY_FORK_DEFAULTS = "filters.forkDefaults2"
         const val MAX_LIST_BYTES = 16_000_000
         private const val DAY_MILLIS = 86_400_000L
 

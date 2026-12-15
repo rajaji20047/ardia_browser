@@ -68,7 +68,7 @@ data class FilterListCatalog(val ubo: String, val lists: List<Entry>) {
     }
 
     companion object {
-        val FORK_DEFAULT_ON: Set<String> = setOf("IND-0", "adguard-mobile")
+        val FORK_DEFAULT_ON: Set<String> = setOf("IND-0", "adguard-mobile", "hagezi-pro-mini")
         val ALWAYS_ON: Set<String> = setOf("fanboy-cookiemonster") + FORK_DEFAULT_ON
         val OVER_PHONE_BUDGET: Set<String> = setOf("urlhaus-1")
 
