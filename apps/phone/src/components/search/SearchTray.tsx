@@ -113,7 +113,7 @@ function SearchPanelFace({ incognito, dark, panelRadius, corners, waiting = fals
   const fill = panelFill(incognito, dark, solid);
   const place = [StyleSheet.absoluteFill, panelCornerStyle(panelRadius, corners)];
   if (solid || waiting) return <View testID="searchPanelFace" nativeID={nativeID} collapsable={false} pointerEvents="none" style={[place, searchPanelSolidFace(incognito, dark)]} />;
-  if (systemGlass) return <SystemGlass testID="searchPanelFace" nativeID={nativeID} style={StyleSheet.absoluteFill} radius={panelRadius} squareBottom={corners === "top"} incognito={incognito} />;
+  if (systemGlass) return <SystemGlass testID="searchPanelFace" nativeID={nativeID} pointerEvents="none" style={StyleSheet.absoluteFill} radius={panelRadius} squareBottom={corners === "top"} incognito={incognito} />;
   const frosted = frostHeight === undefined ? StyleSheet.absoluteFill : [styles.faceTop, { height: frostHeight }];
   return (
     <View testID="searchPanelFace" nativeID={nativeID} collapsable={false} pointerEvents="none" style={[place, styles.clip]}>
