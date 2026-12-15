@@ -70,7 +70,7 @@ export function FullSheet<T extends string>({ sheet, progress, onDismiss, fullSc
   const sideInsets = bounded ? sheetSideInsets(window.width, compactFrame) : { left: insets.left, right: insets.right };
   const topGap = bounded ? (material ? materialSize.topAppBar : GLASS_SHEET_TOP_GAP) : (material ? 0 : sheetLayout.iPhoneTopGap);
   const top = fullScreen ? 0 : insets.top + topGap;
-  const bottomCorner = material ? 0 : screenCornerRadius(tabsLayout.displayCornerRadius);
+  const bottomCorner = material ? 0 : Platform.OS === "android" ? Math.min(screenCornerRadius(tabsLayout.displayCornerRadius), sheetLayout.radius) : screenCornerRadius(tabsLayout.displayCornerRadius);
   const enter = fullScreen ? materialMotion.sharedAxisIn : materialMotion.sheetEnter;
   const exit = fullScreen ? materialMotion.sharedAxisOut : materialMotion.sheetExit;
   const [, redraw] = useState(0);
