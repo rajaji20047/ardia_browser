@@ -5,6 +5,7 @@ use parking_lot::{Mutex, RwLock};
 use serde_json::{Value, json};
 
 mod capture_fixtures;
+mod navigation;
 mod services;
 
 use crate::BrowserEngine;
@@ -50,6 +51,7 @@ pub enum MockCall {
     DevTools(EngineTabId, String, Option<Value>),
     ScrollObserver(bool),
     ChooseFilesToOpen(Option<EngineWindowId>),
+    EnterPip(EngineTabId),
     ExtensionActionStates(EngineTabId),
     SleepIfUnused(EngineTabId, f64),
     WakeIfSleeping(EngineTabId),
@@ -860,7 +862,9 @@ impl MockBrowserEngine {
 
     pub fn set_committed_page(&self, tab: EngineTabId, url: &str) -> EngineResult<()> {
         let mut state = self.state.lock();
-        state.tab(tab)?.info.committed_url = url.to_owned();
+        let entry = state.tab(tab)?;
+        entry.info.committed_url = url.to_owned();
+        entry.info.committed_document_count += 1;
         Ok(())
     }
 
@@ -1699,6 +1703,7 @@ impl BrowserEngine for MockBrowserEngine {
     fn open_extension_view(
         &self,
         window: EngineWindowId,
+        _source: EngineTabId,
         url: &str,
         profile: EngineProfileId,
         kind: ExtensionViewKind,
@@ -1826,6 +1831,11 @@ impl BrowserEngine for MockBrowserEngine {
             state.window(window)?;
             if state.opening_tabs.contains_key(&tab) {
                 return Err(EngineError::failed("that tab is still opening"));
+            }
+            if let Some(forced) = state.forced_adoptions.get(&tab).copied()
+                && forced != Adoption::Adopted
+            {
+                return Ok(forced);
             }
             let from = state.tab(tab)?.window;
             if from == Some(window) {
@@ -2477,6 +2487,7 @@ impl BrowserEngine for MockBrowserEngine {
     fn enter_pip(&self, tab: EngineTabId, click_time: f64) -> Reply<PipEntry> {
         let entered = {
             let mut state = self.state.lock();
+            state.calls.push(MockCall::EnterPip(tab));
             let entry = match state.tab(tab) {
                 Ok(entry) => entry,
                 Err(error) => return Reply::err(error),
@@ -3072,6 +3083,12 @@ mod tests {
         assert_eq!(
             block_on(engine.call_service("ac_nope", "", "{}")),
             Err(EngineError::MissingService("ac_nope".into()))
+        );
+        assert!(
+            !engine
+                .calls()
+                .iter()
+                .any(|call| matches!(call, MockCall::Service { name, .. } if name == "ac_nope"))
         );
         assert!(matches!(
             block_on(engine.call_service("system", "", "{}")),

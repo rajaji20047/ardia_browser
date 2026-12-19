@@ -154,10 +154,10 @@ impl AppCoordinator {
         crate::app_icon_choice::reclaim_dock_tile();
         let item = self.note_download_item(item);
         let mut download = state_download(profile, &item);
-        self.open_if_done(&download);
         let before = self.store().snapshot();
         let shown = before.downloads.get(&item.id).cloned();
         let seen_before = shown.is_some() || before.downloads.has_ended(&item.id);
+        self.open_if_done(&download, !listed && !seen_before);
         self.note_downloaded_file(shown.as_ref(), &mut download);
         self.dispatch_quietly(Action::UpsertDownload {
             download: Box::new(download.clone()),
@@ -336,11 +336,7 @@ mod tests {
     use serde_json::json;
 
     fn panel_app() -> (std::sync::Arc<AppCoordinator>, WindowId, String) {
-        let store = std::sync::Arc::new(ardia_state::BrowserStore::in_memory(
-            BrowserState::from_session(
-                ardia_state::persistence::session::SessionData::fresh(Default::default()),
-                1_795_000_000_000,
-            ),
+        let store = std::sync::Arc::new(crate::test_fixtures::fresh_store(
             ardia_state::ids::IdGen::with_launch("downloads-panel"),
         ));
         let engine: std::sync::Arc<dyn ardia_engine::BrowserEngine> =

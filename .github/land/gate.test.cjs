@@ -23,6 +23,17 @@ test("a head whose checks passed, that Greptile reviewed and nothing holds is re
   assert.deepEqual(evalGate({ contexts: green() }), { state: "success", reasons: [] });
 });
 
+test("Land evaluates every repository shard in the same Checks suite", () => {
+  const shards = [1, 2, 3, 4].map((n) => run("Checks", `repository, vouch and stale tests (${n}/4)`, { suiteId: 1 }));
+  const contexts = [conventions(), greptile(), ...shards];
+  assert.equal(evalGate({ contexts }).state, "success");
+  for (const shard of shards) {
+    shard.conclusion = "FAILURE";
+    assert.equal(evalGate({ contexts }).state, "failure", shard.name);
+    shard.conclusion = "SUCCESS";
+  }
+});
+
 test("a head Greptile hasn't reviewed waits, which is what let a PR merge unreviewed", () => {
   const verdict = evalGate({ contexts: [conventions(), run("Checks", "repository, vouch and stale tests")] });
   assert.equal(verdict.state, "pending");
@@ -246,9 +257,9 @@ test("the Land workflow never checks out or runs pull request code", () => {
   assert.equal(workflowName(land), gate.GATE_WORKFLOW);
 });
 
-test("the gate re-runs when a check starts or restarts, not only when it finishes", () => {
+test("the gate runs on workflow requests, external check starts and restarts, and completions", () => {
   const land = fs.readFileSync(path.join(WORKFLOWS, "land.yml"), "utf8");
-  assert.match(land, /workflow_run:\n {4}types: \[requested, in_progress, completed\]/);
+  assert.match(land, /workflow_run:\n {4}types: \[in_progress, completed\]/);
   assert.match(land, /check_run:\n {4}types: \[created, rerequested, completed\]/);
 });
 
@@ -309,7 +320,7 @@ function fakeGithub({ pulls = {}, search = {}, sweepPages = [], listPages = [[]]
       update: async (params) => calls.push({ kind: "update", params }),
     },
     issues: {
-      getLabel: async () => ({}),
+      getLabel: async ({ name }) => ({ data: gate.LABEL_SPECS.find((spec) => spec.name === name) }),
       createLabel: async (params) => calls.push({ kind: "label", params }),
     },
     pulls: {
@@ -467,6 +478,25 @@ test("the sweep writes nothing itself: it hands each changed head to a run seria
   await gate.sweep(github, REPO, null, { dispatch: async (head) => dispatched.push(head) });
   assert.deepEqual(dispatched, [sha(2), sha(3)]);
   assert.deepEqual(writes(github), []);
+});
+
+test("the sweep only updates a stale ui-approved description and creates the label if missing", async () => {
+  const spec = gate.LABEL_SPECS.find((label) => label.name === gate.UI_APPROVED);
+  assert.match(spec.description, /human contributor or maintainer.*explicit request in chat/);
+  const context = { repo: REPO, eventName: "schedule", payload: {} };
+  for (const description of ["Outdated", spec.description, undefined]) {
+    const github = fakeGithub({ sweepPages: [{ nodes: [] }] });
+    const updates = [];
+    github.rest.issues.getLabel = async ({ name }) => {
+      if (name !== spec.name) return { data: { description: "Custom" } };
+      if (description === undefined) throw Object.assign(new Error("Missing"), { status: 404 });
+      return { data: { description } };
+    };
+    github.rest.issues.updateLabel = async (params) => updates.push(params);
+    await gate.run({ github, context });
+    assert.deepEqual(updates, description === "Outdated" ? [{ ...REPO, name: spec.name, description: spec.description }] : []);
+    assert.deepEqual(github.calls.filter((call) => call.kind === "label"), description === undefined ? [{ kind: "label", params: { ...REPO, ...spec } }] : []);
+  }
 });
 
 test("a scheduled run dispatches land.yml on the default branch with the head, and a dispatched run gates only that head", async () => {
@@ -782,8 +812,8 @@ const REVIEWED_RUNNERS = ["ubuntu-24.04"];
 const isPrivileged = (doc) => triggersOf(doc).some((trigger) => PRIVILEGED_TRIGGERS.includes(trigger));
 const ACTION_PINS = {
   "actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1",
-  "actions/github-script": "ed597411d8f924073f98dfc5c65a23a2325f34cd",
-  "actions/create-github-app-token": "64ab729a6294000f5aa4a4bc0b73d1f32bc45510",
+  "actions/github-script": "3a2844b7e9c422d3c10d287c895573f7108da1b3",
+  "actions/create-github-app-token": "f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
   "mitchellh/vouch/action/manage-by-issue": "d66fa29a64600490892131ad87597c30c91fcac4",
 };
 const DEFAULT_BRANCH_REF = "${{ github.event.repository.default_branch }}";
@@ -926,7 +956,7 @@ test("every job an event from a pull request, comment, issue, check or another r
 test("the privilege check catches a head checkout, an unpinned or unknown action, a module from the PR, a downloaded artifact and undeclared permissions", () => {
   const job = (steps, extra = {}) => ({ "runs-on": "ubuntu-24.04", permissions: { contents: "read" }, steps, ...extra });
   const checkout = (inputs = {}) => ({ uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", with: { ref: DEFAULT_BRANCH_REF, "persist-credentials": false, "sparse-checkout": ".github", ...inputs } });
-  const script = (text) => ({ uses: "actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd", with: { script: text } });
+  const script = (text) => ({ uses: "actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3", with: { script: text } });
   const call = script("const gate = require(`${process.env.GITHUB_WORKSPACE}/.github/land/gate.cjs`);\nawait gate.run({ github, context, core });");
   const doc = {
     permissions: {},
@@ -1500,7 +1530,7 @@ const PILL_PATCH = [
   "+        .when(selected, |this| this.child(div().rounded_full()))",
 ].join("\n");
 
-test("a desktop UI PR adding visible chrome fails the gate until owner adds ui-approved, even with a bug label and video", async () => {
+test("a desktop UI PR adding visible chrome fails the gate until it has ui-approved, even with a bug label and video", async () => {
   const videoBody = `<p>Closes #9161</p><video src="${PRIVATE_VIDEO}"></video>`;
   const files = ["crates/ardia-ui/src/omnibox/view.rs"];
   const prFiles = { 5: [{ filename: files[0], patch: PILL_PATCH, changes: 2, additions: 1, deletions: 1 }] };
@@ -1508,7 +1538,10 @@ test("a desktop UI PR adding visible chrome fails the gate until owner adds ui-a
   await gate.gateHead(blocked, REPO, sha(5), [5], null);
   const [create] = writes(blocked);
   assert.equal(create.params.conclusion, "failure");
-  assert.match(create.params.output.summary, /Needs owner UI sign-off \(`ui-approved` label\): adds or moves visible UI chrome or Settings controls in `crates\/ardia-ui\/src\/omnibox\/view\.rs` \(new_element, new_chrome_shape\) — a bug-fix issue or label never waives UI design review/);
+  assert.match(create.params.output.summary, /Needs human UI sign-off \(`ui-approved` label\): adds or moves visible UI chrome or Settings controls in `crates\/ardia-ui\/src\/omnibox\/view\.rs` \(new_element, new_chrome_shape\) — a bug-fix issue or label never waives UI design review/);
+  assert.match(create.params.output.summary, /After reviewing before\/after visual proof, any human contributor or maintainer driving this session can approve the change/);
+  assert.match(create.params.output.summary, /add ui-approved or explicitly ask their agent in chat to add it/);
+  assert.match(create.params.output.summary, /If neither has label access, ask a maintainer who does/);
   assert.equal(blocked.calls.filter((call) => call.kind === "listFiles").length, 1);
 
   const approved = fakeGithub({ pulls: { 5: graphNode({ number: 5, files, bodyHTML: videoBody, labels: ["bug", gate.UI_APPROVED] }) }, prFiles });

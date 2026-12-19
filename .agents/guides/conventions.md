@@ -74,7 +74,7 @@ Desktop persistence lives in `crates/ardia-state` (with schema-versioned JSON do
   `session-older-build-v<version>.json` instead (#3309). The GPUI app stamps `session.json` with
   `WRITTEN_SESSION_VERSION` (11, the newest version the legacy React Native app reads), keeping new fields additive so
   migrations above the written version are no-ops on documents this build wrote (#8689).
-  `crates/ardia-state/tests/react_native_rollback.rs` covers the round trip on every PR.
+  `crates/ardia-state/tests/integration/react_native_rollback.rs` covers the round trip on every PR.
 - **Sealed sync files**: `sync-state.nns` and `sync-journal-<n>.nns` carry their own internal `version` inside the
   sealed JSON, separate from `sync.json`'s `v`.
 - **Out of scope**: regenerated `config-schema/*.json` (`spec/config.md`), Keychain token JSON, logs, bench results,
@@ -146,7 +146,7 @@ Desktop persistence lives in `crates/ardia-state` (with schema-versioned JSON do
 
 ## Environment variables
 
-Read once, in one place: the GPUI app reads the environment at start in `crates/ardia-app/src/cli.rs` (`LaunchConfig`).
+Read once, in one place: the GPUI app reads the environment at start in `crates/ardia-app/src/cli/mod.rs` (`LaunchConfig`).
 No `getenv`, `ProcessInfo…environment`, `base::Environment` or `process.env` anywhere else in app or engine code
 (scripts and tests outside the app runtime are free to). The engine reads command-line switches, never the environment:
 the app passes `--ardia-test=<list>`, `--ardia-trace=<list>`, `--ardia-switches=<list>` and

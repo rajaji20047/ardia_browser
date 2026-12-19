@@ -15,6 +15,7 @@ public final class LiveDeckSource: DeckSource {
   public private(set) var currentSpaceId: String?
   public var syncOn = false
   public var devices: [String] = []
+  public var spaceLooks: [String: SpaceLook] = [:]
 
   public init(runtime: CoreRuntime, model: AppModel, wallClockMs: @escaping () -> Int64 = { Date().unixMilliseconds }) {
     self.runtime = runtime
@@ -29,18 +30,33 @@ public final class LiveDeckSource: DeckSource {
     return .defaultLook
   }
 
-  nonisolated static func space(_ space: MobileSpace) -> DeckSpace {
-    let icon = space.icon.flatMap { $0.isEmpty ? nil : String($0.prefix(64)) }
-    let isSymbol = icon?.unicodeScalars.allSatisfy { $0.isASCII } ?? false
-    return DeckSpace(id: space.id, name: space.name, symbol: isSymbol ? icon : nil, emoji: isSymbol ? nil : icon, look: look(for: space.color))
+  nonisolated static func parsedIcon(_ raw: String?) -> (symbol: String?, emoji: String?) {
+    guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return (nil, nil) }
+    if trimmed.hasPrefix("symbol:") {
+      let name = String(trimmed.dropFirst("symbol:".count).prefix(64))
+      return (name.isEmpty ? nil : name, nil)
+    }
+    if trimmed.hasPrefix("ardia-icon:") {
+      return (nil, nil)
+    }
+    let clipped = String(trimmed.prefix(64))
+    let isSymbol = clipped.unicodeScalars.allSatisfy { $0.isASCII }
+    return (isSymbol ? clipped : nil, isSymbol ? nil : clipped)
+  }
+
+  nonisolated static func space(_ space: MobileSpace, lookOverride: SpaceLook? = nil) -> DeckSpace {
+    let icon = parsedIcon(space.icon)
+    return DeckSpace(id: space.id, name: space.name, symbol: icon.symbol, emoji: icon.emoji, look: lookOverride ?? look(for: space.color))
   }
 
   struct SnapshotKey: Equatable {
     var revision: UInt64
     var spacesRevision: UInt64
+    var groupsRevision: UInt64
     var currentSpaceId: String?
     var syncOn: Bool
     var devices: [String]
+    var spaceLooks: [String: SpaceLook]
   }
 
   nonisolated static func host(of url: String) -> String {
@@ -63,7 +79,15 @@ public final class LiveDeckSource: DeckSource {
 
   public var snapshot: DeckSnapshot {
     guard let client = runtime.client else { return DeckSnapshot(syncOn: syncOn, devices: devices) }
-    let key = SnapshotKey(revision: client.tabs.revision(), spacesRevision: client.tabs.spacesRevision(), currentSpaceId: currentSpaceId, syncOn: syncOn, devices: devices)
+    let key = SnapshotKey(
+      revision: client.tabs.revision(),
+      spacesRevision: client.tabs.spacesRevision(),
+      groupsRevision: client.core.tabGroups().revision(),
+      currentSpaceId: currentSpaceId,
+      syncOn: syncOn,
+      devices: devices,
+      spaceLooks: spaceLooks
+    )
     if let cached, cached.key == key { return cached.snapshot }
     let snapshot = makeSnapshot(client)
     cached = (key, snapshot)
@@ -73,7 +97,7 @@ public final class LiveDeckSource: DeckSource {
   private func makeSnapshot(_ client: CoreClient) -> DeckSnapshot {
     let deck = client.tabs.deckSnapshot()
     let mobileSpaces = client.tabs.spaces()
-    let spaces = mobileSpaces.map(Self.space)
+    let spaces = mobileSpaces.map { Self.space($0, lookOverride: spaceLooks[$0.id]) }
     let fallback = mobileSpaces.first(where: \.isCurrent)?.id ?? mobileSpaces.first(where: \.isDefault)?.id ?? spaces.first?.id
     let current = spaces.contains(where: { $0.id == currentSpaceId }) ? currentSpaceId : fallback
     let defaultId = mobileSpaces.first(where: \.isDefault)?.id ?? spaces.first?.id
@@ -93,8 +117,13 @@ public final class LiveDeckSource: DeckSource {
       canReopen: deck.canReopen,
       syncOn: syncOn,
       devices: devices,
-      canUnpin: false
+      canUnpin: false,
+      groups: client.core.tabGroups().list().map(Self.group)
     )
+  }
+
+  nonisolated static func group(_ group: TabGroup) -> TabGroupEntry {
+    TabGroupEntry(id: group.id, name: group.name, isCollapsed: group.collapsed, isPrivate: group.isPrivate, tabIDs: group.tabIds)
   }
 
   public func currentID(for id: String) -> String { id }
@@ -129,7 +158,9 @@ public final class LiveDeckSource: DeckSource {
     case .reopenLastClosed:
       return finish(run(.reopenLastClosed))
     case .moveToSpace(let id, let spaceId):
-      return finish(run(.moveToSpace(id: id, spaceId: spaceId)))
+      let moved = run(.moveToSpace(id: id, spaceId: spaceId))
+      if moved { _ = changeGroups { try $0.removeTabs(tabIds: [id]) } }
+      return finish(moved)
     case .move(let id, let before):
       return finish(run(.move(id: id, before: before)))
     case .selectSpace(let id):
@@ -140,7 +171,28 @@ public final class LiveDeckSource: DeckSource {
     case .setPinned(let id, let pinned):
       guard pinned, syncOn, let tab = model.tabs.tabs.first(where: { $0.id == id }), !tab.isPrivate else { return false }
       return pin(tab)
+    case .createGroup(let name, let tabIDs):
+      let now = wallClockMs()
+      return changeGroups { _ = try $0.create(name: name, tabIds: tabIDs, nowMs: now); return true }
+    case .renameGroup(let id, let name):
+      return changeGroups { try $0.rename(id: id, name: name) }
+    case .setGroupCollapsed(let id, let collapsed):
+      return changeGroups { try $0.setCollapsed(id: id, collapsed: collapsed) }
+    case .addToGroup(let id, let tabIDs):
+      return changeGroups { try $0.addTabs(id: id, tabIds: tabIDs) }
+    case .removeFromGroups(let tabIDs):
+      return changeGroups { try $0.removeTabs(tabIds: tabIDs) }
+    case .ungroup(let id):
+      return changeGroups { try $0.ungroup(id: id) }
+    case .tidy(let tabIDs):
+      let now = wallClockMs()
+      return changeGroups { try !$0.tidy(tabIds: tabIDs, nowMs: now).groupIds.isEmpty }
     }
+  }
+
+  private func changeGroups(_ change: (TabGroups) throws -> Bool) -> Bool {
+    guard let groups = runtime.client?.core.tabGroups() else { return false }
+    return (try? change(groups)) ?? false
   }
 
   private func pin(_ tab: CoreTab) -> Bool {
