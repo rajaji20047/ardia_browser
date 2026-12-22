@@ -112,7 +112,7 @@ class DeckGeometryTest {
     fun gridWaitsForClassicLikeExposAndroidRule() {
         val classic = SettingValue.Text("classic")
         assertTrue(materialYouOn(emptyMap()))
-        assertTrue(materialYouOn(mapOf(SettingKey.INTERFACE_STYLE to SettingValue.Text("glass"))))
+        assertFalse(materialYouOn(mapOf(SettingKey.INTERFACE_STYLE to SettingValue.Text("glass"))))
         assertFalse(materialYouOn(mapOf(SettingKey.INTERFACE_STYLE to classic)))
         assertFalse(materialYouOn(mapOf(SettingKey.INTERFACE_STYLE to classic, SettingKey.MATERIAL_YOU to SettingValue.Bool(false))))
         assertTrue(materialYouOn(mapOf(SettingKey.INTERFACE_STYLE to classic, SettingKey.MATERIAL_YOU to SettingValue.Bool(true))))

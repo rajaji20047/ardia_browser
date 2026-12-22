@@ -41,6 +41,8 @@ data class ThemeChoice(
     val wallpaperColors: Boolean?,
     val scheme: String,
     val material: Boolean = true,
+    val style: String = if (material) "material" else "classic",
+    val glassClarity: Double = 0.5,
     val customTheme: String? = null,
     val presetThemes: String? = null,
     val barMatchesPage: Boolean = true,
@@ -58,6 +60,8 @@ fun appearanceOf(values: Map<SettingKey, SettingValue>): ThemeChoice {
         wallpaperColors = flag(SettingKey.DYNAMIC_COLORS),
         scheme = text(SettingKey.SCHEME_CHOICE) ?: "system",
         material = materialYouOn(values),
+        style = interfaceStyleOf(values),
+        glassClarity = (values[SettingKey.GLASS_CLARITY] as? SettingValue.Number)?.v1 ?: 0.5,
         customTheme = text(SettingKey.CUSTOM_THEME),
         presetThemes = text(SettingKey.PRESET_THEMES),
         barMatchesPage = flag(SettingKey.BAR_MATCHES_PAGE) ?: true,
@@ -348,6 +352,27 @@ fun classicScheme(accentHex: String, look: ProfileLook, dark: Boolean): ColorSch
     )
 }
 
+fun glassScheme(accentHex: String, look: ProfileLook, dark: Boolean, clarity: Double): ColorScheme {
+    val base = classicScheme(accentHex, look, dark)
+    val clear = clarity.toFloat().coerceIn(0f, 1f)
+    val surfaceAlpha = 0.92f - 0.34f * clear
+    val containerAlpha = 0.88f - 0.38f * clear
+    val raisedAlpha = 0.94f - 0.3f * clear
+    return base.copy(
+        background = base.background.copy(alpha = surfaceAlpha),
+        surface = base.surface.copy(alpha = surfaceAlpha),
+        surfaceVariant = base.surfaceVariant.copy(alpha = containerAlpha),
+        surfaceBright = base.surfaceBright.copy(alpha = raisedAlpha),
+        surfaceDim = base.surfaceDim.copy(alpha = surfaceAlpha),
+        surfaceContainerLowest = base.surfaceContainerLowest.copy(alpha = containerAlpha),
+        surfaceContainerLow = base.surfaceContainerLow.copy(alpha = containerAlpha),
+        surfaceContainer = base.surfaceContainer.copy(alpha = containerAlpha),
+        surfaceContainerHigh = base.surfaceContainerHigh.copy(alpha = raisedAlpha),
+        surfaceContainerHighest = base.surfaceContainerHighest.copy(alpha = raisedAlpha),
+        outlineVariant = base.outlineVariant.copy(alpha = 0.55f),
+    )
+}
+
 @Immutable
 data class BarLook(val scheme: ColorScheme? = null, val tint: Color? = null, val plusTint: Color? = null, val menuTint: Color? = null)
 
@@ -358,7 +383,7 @@ fun barLookOf(choice: ThemeChoice, own: StoredTheme?, look: ProfileLook, dark: B
     if (choice.material) return BarLook()
     val tone = pageTone?.takeIf { choice.barMatchesPage && !incognito }?.let { Color(it) }
     val scheme = tone?.let {
-        it.lookRgb().luminance.let { luminance -> classicScheme(accentOf(own, look, luminance < PAGE_DARK_LUMINANCE), look, luminance < PAGE_DARK_LUMINANCE) }.copy(surfaceContainer = it.copy(alpha = 1f))
+        it.lookRgb().luminance.let { luminance -> classicScheme(accentOf(own, look, luminance < PAGE_DARK_LUMINANCE), look, luminance < PAGE_DARK_LUMINANCE) }.copy(surfaceContainer = it.copy(alpha = if (choice.style == "glass") 0.88f - 0.38f * choice.glassClarity.toFloat().coerceIn(0f, 1f) else 1f))
     }
     val tint = if (incognito) null else spaceTint(look, tone?.let { it.lookRgb().luminance < PAGE_DARK_LUMINANCE } ?: dark)
     return BarLook(
@@ -372,6 +397,8 @@ fun barLookOf(choice: ThemeChoice, own: StoredTheme?, look: ProfileLook, dark: B
 val LocalAppDark = staticCompositionLocalOf { false }
 
 val LocalMaterialDesign = staticCompositionLocalOf { true }
+
+val LocalGlassDesign = staticCompositionLocalOf { false }
 
 val LocalBarLook = staticCompositionLocalOf { BarLook() }
 
@@ -390,7 +417,11 @@ fun ArdiaRustTheme(choice: ThemeChoice, synced: SyncedLook? = null, incognito: B
     val dark = incognito || applied
     val look = remember(choice, own, synced) { lookOf(choice, own, synced) }
     val scheme = remember(context, choice, own, look, dark, incognito) {
-        val base = if (choice.material) schemeFor(context, choice, dark) else classicScheme(accentOf(own, look, dark), look, dark)
+        val base = when {
+            choice.material -> schemeFor(context, choice, dark)
+            choice.style == "glass" && !incognito -> glassScheme(accentOf(own, look, dark), look, dark, choice.glassClarity)
+            else -> classicScheme(accentOf(own, look, dark), look, dark)
+        }
         (if (incognito) base.incognito() else base).withLegibleInverse()
     }
     val bar = remember(choice, own, look, dark, incognito, pageTone) {
@@ -403,6 +434,7 @@ fun ArdiaRustTheme(choice: ThemeChoice, synced: SyncedLook? = null, incognito: B
         LocalReduceMotion provides reduceMotion,
         LocalProfileLook provides look,
         LocalMaterialDesign provides choice.material,
+        LocalGlassDesign provides (choice.style == "glass" && !incognito),
         LocalBarLook provides bar,
         LocalShownTheme provides own,
         LocalSyncedLook provides synced,

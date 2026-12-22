@@ -83,7 +83,7 @@ internal val presetColors = ProfileLook.Preset.entries.map { it.key }
 
 private const val MAX_THEME_STOPS = 3
 
-private val interfaceStyles = listOf("material" to "Material 3", "classic" to "Classic")
+private val interfaceStyles = listOf("glass" to "Glass", "classic" to "Classic", "material" to "Material 3")
 
 private val barTints = listOf("bar" to "Whole Bar", "plus" to "New Tab Button", "none" to "None")
 
@@ -120,8 +120,8 @@ internal data class InterfaceStyleChange(val interfaceStyle: String? = null, val
 
 internal fun androidInterfaceStyleChange(material: Boolean, interfaceStyle: String, choice: String): InterfaceStyleChange? {
     if (choice == "material") return if (material) null else InterfaceStyleChange(materialYou = true)
-    if (!material && interfaceStyle == "classic") return null
-    return InterfaceStyleChange(interfaceStyle = if (interfaceStyle == "classic") null else "classic", materialYou = if (material) false else null)
+    if (!material && interfaceStyle == choice) return null
+    return InterfaceStyleChange(interfaceStyle = choice, materialYou = if (material) false else null)
 }
 
 internal enum class GlassClarityOffer { Adjustable, Reduced, Hidden }
@@ -243,7 +243,7 @@ internal fun AppearancePreviewCard(choice: ThemeChoice, interfaceStyle: String, 
 
 @Composable
 internal fun InterfaceStyleGroup(browser: Browser, choice: ThemeChoice, interfaceStyle: String) {
-    val selected = if (choice.material) "material" else "classic"
+    val selected = choice.style
     SettingsGroup(header = AppearanceWords.interfaceStyle) {
         custom {
             Row(
@@ -267,11 +267,11 @@ private fun InterfaceSpecimen(id: String, label: String, choice: ThemeChoice, se
     val uiScheme = MaterialTheme.colorScheme
     val context = LocalContext.current
     val dark = LocalAppDark.current
-    val requested = choice.copy(material = id == "material")
+    val requested = choice.copy(material = id == "material", style = id)
     val synced = LocalSyncedLook.current
     val own = remember(requested, synced, dark) { requested.themeAt(dark, synced) }
     val look = remember(requested, own, synced) { lookOf(requested, own, synced) }
-    val scheme = if (requested.material) schemeFor(context, requested, dark) else classicScheme(accentOf(own, look, dark), look, dark)
+    val scheme = if (requested.material) schemeFor(context, requested, dark) else if (id == "glass") com.ardia.android.theme.glassScheme(accentOf(own, look, dark), look, dark, choice.glassClarity) else classicScheme(accentOf(own, look, dark), look, dark)
     val accent = if (requested.material) scheme.primary else look.swatchColor
     Column(
         modifier.selectable(selected, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = label },
@@ -310,7 +310,7 @@ private fun InterfaceSpecimen(id: String, label: String, choice: ThemeChoice, se
 private fun StyleThumb(id: String, scheme: ColorScheme, swatch: Color) {
     val barFill = when (id) {
         "material" -> scheme.surfaceContainerHighest
-        "glass" -> androidx.compose.ui.graphics.lerp(swatch, Color.Black, 0.35f)
+        "glass" -> androidx.compose.ui.graphics.lerp(swatch, Color.White, 0.45f).copy(alpha = 0.55f)
         else -> scheme.surfaceContainerHigh
     }
     val pageSurface = MaterialTheme.colorScheme.surfaceContainerLowest
