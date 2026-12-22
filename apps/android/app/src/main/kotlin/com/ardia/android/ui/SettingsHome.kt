@@ -70,7 +70,7 @@ private fun homeRows(sync: AndroidSync?, canAskDefault: Boolean) = listOfNotNull
         val drive = if (it.offersGoogleDrive) " Google Drive" else ""
         RootEntry(SettingsPane.Sync, SettingsBadgeTints.blue, ArdiaSymbols.macbookAndIphone, "connect pair devices folder recovery phrase QR code$drive")
     },
-    RootEntry(SettingsPane.General, SettingsBadgeTints.blue, ArdiaSymbols.gearshapeFill, "open app links privacy clear data on exit share anonymous usage stats set up again" + if (canAskDefault) " default browser" else ""),
+    RootEntry(SettingsPane.General, SettingsBadgeTints.blue, ArdiaSymbols.gearshapeFill, "open app links privacy clear data on exit set up again" + if (canAskDefault) " default browser" else ""),
     RootEntry(SettingsPane.Passwords, SettingsBadgeTints.green, ArdiaSymbols.keyFill, "autofill save logins biometrics fingerprint screen lock"),
     RootEntry(SettingsPane.Tabs, SettingsBadgeTints.amber, ArdiaSymbols.squareFillOnSquareFill, "tab view grid stack archive inactive archived export open"),
     RootEntry(SettingsPane.Appearance, SettingsBadgeTints.peach, ArdiaSymbols.circleLefthalfFilled, "color light dark mode interface style classic glass material you wallpaper dynamic colors bar tint"),
@@ -100,7 +100,6 @@ private fun settingsRows(browser: Browser, sync: AndroidSync?, query: String): L
     val updates = if (AppUpdates.offered) " updates" else ""
     val nested = buildList {
         add(RootEntry(SettingsPane.ClearData, SettingsBadgeTints.pink, ArdiaSymbols.trash, "privacy delete history cookies cache archived tabs"))
-        add(RootEntry(SettingsPane.WhatsSent, SettingsBadgeTints.blue, ArdiaSymbols.handRaisedFill, "privacy telemetry anonymous usage stats analytics"))
         add(RootEntry(SettingsPane.About, SettingsBadgeTints.blue, ArdiaSymbols.info, "version build release notes source code licenses$updates"))
         add(RootEntry(SettingsPane.Licenses, SettingsBadgeTints.blue, ArdiaSymbols.docText, "open source acknowledgements third party notices"))
         if (!material) add(RootEntry(SettingsPane.Theme, SettingsBadgeTints.peach, ArdiaSymbols.paintpaletteFill, "edit custom colors"))

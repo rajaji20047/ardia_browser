@@ -41,7 +41,6 @@ import com.ardia.android.sync.AndroidSync
 import com.ardia.android.system.AppLinks
 import com.ardia.android.telemetry.Counted
 import com.ardia.android.telemetry.NativeTelemetry
-import com.ardia.android.telemetry.usageSharingRows
 import com.ardia.android.theme.MaterialType
 import com.ardia.android.theme.appearanceOf
 import com.ardia.android.theme.materialYouOn
@@ -166,7 +165,6 @@ internal fun GeneralPane(browser: Browser, open: (SettingsPane) -> Unit) {
                 leading = { SettingsIconBadge(ArdiaSymbols.handRaisedFill, SettingsBadgeTints.pink) },
             ) { browser.setClearsDataOnExit(it) }
         }
-        usageSharingRows(browser) { open(SettingsPane.WhatsSent) }
     }
     SettingsGroup(header = "About") {
         item {

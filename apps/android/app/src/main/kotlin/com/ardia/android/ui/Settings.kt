@@ -33,8 +33,6 @@ import com.ardia.android.sync.AndroidSync
 import com.ardia.android.sync.SyncSettingsPage
 import com.ardia.android.telemetry.Counted
 import com.ardia.android.telemetry.NativeTelemetry
-import com.ardia.android.telemetry.TelemetryWords
-import com.ardia.android.telemetry.WhatsSentPane
 import com.ardia.android.update.AppUpdates
 import com.ardia.design.ArdiaSymbols
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,7 +61,6 @@ internal enum class SettingsPane(val title: String) {
     ClearData("Clear Browsing Data"),
     About("About Ardia"),
     Licenses("Open Source Licenses"),
-    WhatsSent(TelemetryWords.whatsSent),
     AppIcon(AppIconWords.title),
     Debug(DesignGalleryWords.debug),
     DesignSystem(DesignGalleryWords.title),
@@ -240,7 +237,6 @@ private fun SettingsDestination(
             SettingsPane.ClearData -> ClearDataPane(browser, syncOffered = sync != null, done = pop)
             SettingsPane.About -> AboutPane(browser, syncOffered = sync != null, open = push)
             SettingsPane.Licenses -> LicensesPane(browser)
-            SettingsPane.WhatsSent -> WhatsSentPane()
             SettingsPane.AppIcon -> AppIconPane(browser)
             SettingsPane.Debug -> DebugPane(push)
             SettingsPane.Root, SettingsPane.DesignSystem, SettingsPane.AirTraffic -> Unit

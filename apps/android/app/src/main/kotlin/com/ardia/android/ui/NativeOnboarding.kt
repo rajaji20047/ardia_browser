@@ -203,8 +203,6 @@ private object OnboardingWords {
     const val syncOffer = "Your Mac’s tabs, right here. End-to-end encrypted."
     const val syncConnected = "Your Mac’s tabs are here, end-to-end encrypted."
     const val connect = "Connect to Your Mac"
-    const val sharingToggle = "Share anonymous usage stats"
-    const val sharingNote = "Off unless you turn it on. Change it any time in Settings."
     const val setDefault = "Set as Default Browser"
     const val openDefaultApps = "Open Default Apps"
 }
@@ -946,23 +944,12 @@ private fun ColumnScope.AllSet(browser: Browser, finish: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val values by browser.store.settingValues.collectAsState()
     val interval = (values[SettingKey.AUTO_ARCHIVE_INTERVAL] as? SettingValue.Text)?.v1 ?: "never"
-    val sharing = (values[SettingKey.TELEMETRY_SHARING] as? SettingValue.Text)?.v1 == "on"
     val tips = listOf("Tap + to search.", "Flick a tab up to close it.", "Swipe a page to go back.", archiveTip(interval))
     Page(
         title = AnnotatedString("You’re all set!"),
         subtitle = "Happy browsing.",
         illustration = { OnboardingList(tips.map { ListRow(it) }) },
     ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OnboardingLayout.actionsGap)) {
-            OnboardingList(listOf(ListRow(OnboardingWords.sharingToggle, ListToggle(sharing) { browser.store.setText(SettingKey.TELEMETRY_SHARING, if (it) "on" else "off") })))
-            Text(
-                OnboardingWords.sharingNote,
-                modifier = Modifier.fillMaxWidth(),
-                style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
-                color = scheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
         PrimaryAction("Start Browsing", finish)
     }
 }

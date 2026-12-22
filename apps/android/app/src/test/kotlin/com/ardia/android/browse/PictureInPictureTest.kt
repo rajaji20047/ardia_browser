@@ -2,7 +2,6 @@ package com.ardia.android.browse
 
 import com.ardia.android.telemetry.Counted
 import com.ardia.android.telemetry.CountedOutcomes
-import com.ardia.android.telemetry.TelemetryWords
 import com.ardia.browser.PageMediaFloat
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -28,7 +27,6 @@ class PictureInPictureTest {
         )
         for ((wire, counted) in expected) {
             assertEquals(counted, CountedOutcomes.pictureInPictureOutcome(wire))
-            assertTrue(TelemetryWords.disclosedFields.contains(counted.wire))
         }
         assertNull(CountedOutcomes.pictureInPictureOutcome("other"))
     }
@@ -39,8 +37,5 @@ class PictureInPictureTest {
         assertEquals(Counted.VideoAssistantGestures, CountedOutcomes.videoAssistant("gesture"))
         assertEquals(Counted.VideoAssistantControls, CountedOutcomes.videoAssistant("control"))
         assertNull(CountedOutcomes.videoAssistant("unknown"))
-        for (counted in listOf(Counted.VideoAssistantOpened, Counted.VideoAssistantGestures, Counted.VideoAssistantControls)) {
-            assertTrue(TelemetryWords.disclosedFields.contains(counted.wire))
-        }
     }
 }

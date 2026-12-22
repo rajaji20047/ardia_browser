@@ -1,38 +1,5 @@
 package com.ardia.android.telemetry
 
-const val PHONE_LIB = "ardia-phone-telemetry"
-const val PHONE_SERVICE = "ardia-phone"
-const val EVENTS_SCOPE = "ardia.analytics"
-const val LOGS_URL = "https://ardia.dev/otel/v1/logs"
-const val INGEST_KEY_HEADER = "X-Ardia-Key"
-const val APP_INGEST_KEY = "ak_app_41b5d0762fd8ade6949ac2ac"
-
-enum class SharingSource(val wire: String) {
-    Settings("settings"),
-    Onboarding("onboarding"),
-}
-
-enum class LegacyImport(val wire: String) {
-    Imported("imported"),
-    StartedFresh("started_fresh"),
-    None("none"),
-}
-
-enum class PreviousSession(val wire: String) {
-    Clean("clean"),
-    Unclean("unclean"),
-    None("none"),
-    Unknown("unknown"),
-}
-
-enum class Environment(val wire: String) {
-    Dev("dev"),
-    Test("test"),
-    Production("production"),
-}
-
-data class DeviceFacts(val appVersion: String, val osVersion: String, val environment: Environment)
-
 enum class Counted(val wire: String) {
     TabsOpened("tabs_opened"),
     FaviconsSkipped("favicons_skipped"),
@@ -187,49 +154,3 @@ object CountedOutcomes {
         else -> null
     }
 }
-
-enum class CrashKind(val wire: String) {
-    Crash("crash"),
-    Hang("hang"),
-    Memory("memory"),
-    Resource("resource"),
-    Killed("killed"),
-}
-
-enum class CrashReason(val wire: String) {
-    JavaCrash("java_crash"),
-    NativeCrash("native_crash"),
-    InitFailure("init_failure"),
-    Anr("anr"),
-    LowMemory("low_memory"),
-    ExcessiveResource("excessive_resource"),
-    Signaled("signaled"),
-}
-
-enum class CrashAge(val wire: String) {
-    UnderHour("<1h"),
-    UnderDay("<1d"),
-    UnderWeek("<7d"),
-    Older("7d+"),
-    ;
-
-    companion object {
-        private const val HOUR_MS = 3_600_000L
-        private const val DAY_MS = 24 * HOUR_MS
-
-        fun of(ageMs: Long): CrashAge = when {
-            ageMs < HOUR_MS -> UnderHour
-            ageMs < DAY_MS -> UnderDay
-            ageMs < 7 * DAY_MS -> UnderWeek
-            else -> Older
-        }
-    }
-}
-
-enum class Foreground(val wire: String) {
-    Yes("yes"),
-    No("no"),
-    Unknown("unknown"),
-}
-
-data class CrashReport(val kind: CrashKind, val reason: CrashReason, val foreground: Foreground, val age: CrashAge)
