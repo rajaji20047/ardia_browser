@@ -31,7 +31,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -196,6 +198,13 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit) {
         NativeTelemetry.reportFirstFrame()
     }
     LaunchedEffect(browser) { browser.notices.collect { snackbar.showSnackbar(it) } }
+    val heldPopup by browser.heldPopup.collectAsState()
+    LaunchedEffect(heldPopup) {
+        if (heldPopup != null) {
+            val result = snackbar.showSnackbar("Popup blocked", actionLabel = "Open", duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) browser.openHeldPopup() else browser.dismissHeldPopup()
+        }
+    }
     LaunchedEffect(browser) { browser.downloads.finished.collect { snackbar.showSnackbar("Downloaded $it") } }
     ArdiaRustTheme(choice, synced, incognito = privateContext, pageTone = pageTone.takeIf { surface == Surface.Browsing }) {
         val scheme = MaterialTheme.colorScheme

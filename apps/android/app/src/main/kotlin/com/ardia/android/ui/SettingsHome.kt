@@ -77,7 +77,7 @@ private fun homeRows(sync: AndroidSync?, canAskDefault: Boolean) = listOfNotNull
     RootEntry(SettingsPane.Search, SettingsBadgeTints.sky, ArdiaSymbols.magnifyingglass, "engine suggestions"),
     RootEntry(SettingsPane.AirTraffic, SettingsBadgeTints.blue, ArdiaSymbols.airplane, "links routing rules spaces incognito external apps"),
     RootEntry(SettingsPane.PictureInPicture, SettingsBadgeTints.pink, ArdiaSymbols.pipEnter, "PiP video keep playing in the background mini player skip length"),
-    RootEntry(SettingsPane.SiteSettings, SettingsBadgeTints.teal, ArdiaSymbols.globe, "content blocking adblock ads trackers cookie banners trusted sites permissions camera microphone location swipe navigate collapse bottom bar"),
+    RootEntry(SettingsPane.SiteSettings, SettingsBadgeTints.teal, ArdiaSymbols.globe, "content blocking adblock ads trackers cookie banners popup blocker trusted sites permissions camera microphone location swipe navigate collapse bottom bar"),
     RootEntry(SettingsPane.Experimental, SettingsBadgeTints.purple, ArdiaSymbols.sparkles),
     if (BuildConfig.DEBUG) RootEntry(SettingsPane.Debug, SettingsBadgeTints.purple, ArdiaSymbols.gearshapeFill) else null,
 )

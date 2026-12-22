@@ -120,6 +120,11 @@ class Browser(
 
     val blocking: AndroidBlocking = AndroidBlocking(context, store, scope).also { it.attach(engine) }
 
+    val popupBlocker = PopupBlockerStore(context)
+
+    private val heldPopupState = MutableStateFlow<Pair<Page, PopupRequest>?>(null)
+    val heldPopup = heldPopupState.asStateFlow()
+
     val nowPlaying: NowPlaying = NowPlaying(engine, scope, ::showTab)
 
     val airTraffic: AirTrafficStore = AirTrafficStore.live(context)
@@ -960,6 +965,31 @@ class Browser(
     private val commitDispatcher = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(1)
 
     private fun openPopup(opener: Page, popup: PopupRequest) {
+        when (popupBlocker.mode.value) {
+            PopupBlockerMode.On -> {
+                notice("Popup blocked")
+                return
+            }
+            PopupBlockerMode.Ask -> {
+                heldPopupState.value = opener to popup
+                return
+            }
+            PopupBlockerMode.Off -> Unit
+        }
+        claimPopup(opener, popup)
+    }
+
+    fun openHeldPopup() {
+        val held = heldPopupState.value ?: return
+        heldPopupState.value = null
+        claimPopup(held.first, held.second)
+    }
+
+    fun dismissHeldPopup() {
+        heldPopupState.value = null
+    }
+
+    private fun claimPopup(opener: Page, popup: PopupRequest) {
         val url = popup.url ?: "about:blank"
         val after = LinkPeek.popupParent(opener.id, peekState.value?.takeIf { it.id == opener.id }?.sourceTabId)
         val request = OpenRequest(url, null, TabOrigin.LINK, opener.isPrivate, after, true, null, null, null)

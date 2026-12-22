@@ -69,6 +69,12 @@ private val appLinkChoices = listOf(
     AppLinks.IN_APP to "App",
 )
 
+private val popupBlockerChoices = listOf(
+    "ask" to "Always Ask",
+    "on" to "On",
+    "off" to "Off",
+)
+
 private val swipeChoices = listOf(
     "screenEdges" to "Edges",
     "anywhere" to "Anywhere",
@@ -426,6 +432,17 @@ internal fun SiteSettingsPane(browser: Browser, open: (SettingsPane) -> Unit) {
     val swipe = settingText(browser, SettingKey.SWIPE_NAVIGATION, "screenEdges")
     val collapses = settingFlag(browser, SettingKey.COLLAPSE_BOTTOM_BAR, true)
     ContentBlockingGroups(browser.blocking) { open(SettingsPane.FilterLists) }
+    val popupBlocker by browser.popupBlocker.mode.collectAsState()
+    SettingsGroup(header = "Popups") {
+        item {
+            SettingsPickerRow(
+                "Popup Blocker",
+                popupBlockerChoices,
+                popupBlocker.wire,
+                leading = { SettingsIconBadge(ArdiaSymbols.handRaisedFill, SettingsBadgeTints.teal) },
+            ) { browser.popupBlocker.set(com.ardia.android.browse.PopupBlockerMode.of(it)) }
+        }
+    }
     SettingsGroup(header = "Browsing") {
         item {
             SettingsPickerRow(
