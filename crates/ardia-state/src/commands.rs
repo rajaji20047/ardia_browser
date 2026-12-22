@@ -1,5 +1,8 @@
 use crate::macros::string_enum;
 
+mod availability;
+pub use availability::*;
+
 string_enum!(Command {
     NewTab = "newTab",
     NewWindow = "newWindow",
@@ -76,7 +79,6 @@ string_enum!(Command {
     AddFolderToSidebar = "addFolderToSidebar",
     RestoreArcFolders = "restoreArcFolders",
     ToggleMute = "toggleMute",
-    PlaybackSpeed = "playbackSpeed",
     TogglePageEngine = "togglePageEngine",
     ToggleReader = "toggleReader",
     ToggleAdaptiveDarkMode = "toggleAdaptiveDarkMode",
@@ -193,6 +195,7 @@ pub struct CommandSpec {
     pub toggles: Option<&'static str>,
     pub chooses: Option<&'static str>,
     pub variants: &'static [Variant],
+    pub availability: Availability,
 }
 
 const fn spec(command: Command, title: &'static str) -> CommandSpec {
@@ -208,10 +211,11 @@ const fn spec(command: Command, title: &'static str) -> CommandSpec {
         toggles: None,
         chooses: None,
         variants: &[],
+        availability: Availability::of(command),
     }
 }
 
-pub(crate) const fn variant(arg: &'static str, title: &'static str) -> Variant {
+const fn variant(arg: &'static str, title: &'static str) -> Variant {
     Variant {
         arg,
         title,
@@ -636,10 +640,6 @@ pub const COMMANDS: &[CommandSpec] = &[
     spec(Command::ToggleMute, "Mute Tab")
         .symbol("speaker.slash")
         .page(),
-    spec(Command::PlaybackSpeed, "Playback Speed")
-        .symbol("gauge.with.needle")
-        .page()
-        .variants(crate::mute::PLAYBACK_SPEEDS),
     spec(Command::TogglePageEngine, "Open Page in WebKit"),
     spec(Command::ToggleReader, "Show Reader")
         .bar("Toggle Reading Mode")
@@ -812,6 +812,12 @@ pub const DESKTOP_KEYS: &[(&str, &[&str])] = &[
     ("forceReload", &["⇧⌘R", "⇧F5"]),
     ("devTools", &["⇧⌘I", "⌥⌘I"]),
     ("emailPageLocation", &[]),
+    ("showHistory", &["⌘H"]),
+    ("viewSource", &["⌘U"]),
+    ("clearBrowsingData", &["⇧⌘⌦"]),
+    ("manageBookmarks", &["⇧⌘O"]),
+    ("findNext", &["⌘G", "F3"]),
+    ("findPrevious", &["⇧⌘G", "⇧F3"]),
     ("jumpToSelection", &[]),
     ("downloads", &["⌘J", "⌥⌘L"]),
     ("javaScriptConsole", &["⇧⌘J", "⌥⌘J"]),
@@ -832,9 +838,6 @@ pub const DESKTOP_KEYS: &[(&str, &[&str])] = &[
     ("tabSwitcher:backward", &["⇧⌘⇥"]),
     ("std:quit:", &["⇧⌘Q"]),
     ("std:toggleFullScreen:", &["F11"]),
-    ("std:hide:", &[]),
-    ("std:hideOtherApplications:", &[]),
-    ("std:unhideAllApplications:", &[]),
     ("std:performMiniaturize:", &[]),
     ("std:miniaturizeAll:", &[]),
 ];
@@ -857,7 +860,7 @@ impl Command {
             JavaScriptConsole | InspectElements | ViewSource | HideElement
         ) || matches!(
             self,
-            ToggleMute | PlaybackSpeed | CopyUrl | CopyUrlAsMarkdown | Cast | Share | Print
+            ToggleMute | CopyUrl | CopyUrlAsMarkdown | Cast | Share | Print
         ) || matches!(
             self,
             SavePage | InstallPageAsApp | OpenInApp | PrintWithSystemDialog
