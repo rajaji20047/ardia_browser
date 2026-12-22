@@ -153,7 +153,8 @@ fun StartScreen(browser: Browser, searchProgress: State<Float>) {
         } else {
             StartBackdrop(stops, themeOf(currentSpace), Modifier.fillMaxSize())
         }
-        val plate = if (material && !useBackdrop) scheme.surfaceContainerHigh else startPlate(stops, dark, incognito)
+        val plate = (if (material && !useBackdrop) scheme.surfaceContainerHigh else startPlate(stops, dark, incognito))
+            .let { if (com.ardia.android.theme.LocalGlassDesign.current) it.copy(alpha = 0.5f) else it }
         val ink = if (material && !useBackdrop) scheme.onSurface else startInk(dark, incognito)
         val obscured = searching || spacesOpen || airTrafficOpen
         val shelfMax = maxHeight * SHELF_SHARE

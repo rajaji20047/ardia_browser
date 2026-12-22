@@ -67,6 +67,9 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import com.ardia.android.browse.SearchOrigin
 import com.ardia.android.theme.LocalBarLook
+import com.ardia.android.theme.LocalGlassClarity
+import com.ardia.android.theme.LocalGlassDesign
+import com.ardia.android.theme.glassBarAlpha
 import com.ardia.android.theme.MaterialType
 import com.ardia.design.ArdiaSymbols
 import com.ardia.design.Corners
@@ -111,10 +114,22 @@ fun BarSurface(modifier: Modifier = Modifier, plain: Boolean = false, content: @
 }
 
 @Composable
-fun barFill(): Color = MaterialTheme.colorScheme.surfaceContainer.let { fill -> LocalBarLook.current.tint?.compositeOver(fill) ?: fill }
+fun barFill(): Color {
+    val fill = MaterialTheme.colorScheme.surfaceContainer.let { LocalBarLook.current.tint?.compositeOver(it) ?: it }
+    return if (LocalGlassDesign.current) fill.copy(alpha = glassBarAlpha(LocalGlassClarity.current)) else fill
+}
 
 @Composable
-fun plusMenuFill(): Color = MenuDefaults.groupStandardContainerColor.let { fill -> LocalBarLook.current.menuTint?.compositeOver(fill) ?: fill }
+fun glassFieldFill(): Color {
+    val fill = MaterialTheme.colorScheme.surfaceContainerHigh
+    return if (LocalGlassDesign.current) fill.copy(alpha = 0.34f) else fill
+}
+
+@Composable
+fun plusMenuFill(): Color {
+    val fill = MenuDefaults.groupStandardContainerColor.let { LocalBarLook.current.menuTint?.compositeOver(it) ?: it }
+    return if (LocalGlassDesign.current) fill.copy(alpha = 0.68f - 0.2f * LocalGlassClarity.current.toFloat().coerceIn(0f, 1f)) else fill
+}
 
 @Composable
 fun LoadWash(progress: Float, loading: Boolean, modifier: Modifier = Modifier) {
@@ -225,7 +240,7 @@ fun PageBar(
                 .height(Bar.field)
                 .searchAnchor(SearchOrigin.Page)
                 .clip(CircleShape)
-                .background(scheme.surfaceContainerHigh)
+                .background(glassFieldFill())
                 .then(
                     if (pager != null) {
                         Modifier.tabSwipeGesture(pager, onStep, onSwipeUp)
@@ -451,7 +466,7 @@ fun DeckBar(
                 .weight(1f)
                 .height(Bar.field)
                 .clip(CircleShape)
-                .background(scheme.surfaceContainerHigh)
+                .background(glassFieldFill())
                 .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

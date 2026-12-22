@@ -64,6 +64,7 @@ import com.ardia.android.browse.selected
 import com.ardia.android.browse.parseTone
 import com.ardia.android.reading.PinchPageHost
 import com.ardia.android.theme.LocalBarLook
+import com.ardia.android.theme.LocalGlassDesign
 import com.ardia.android.theme.MaterialType
 import com.ardia.browser.Page
 import com.ardia.browser.PageSecurity
@@ -240,7 +241,8 @@ private fun BrowsingScaffold(
     val trayScheme = LocalBarLook.current.scheme ?: MaterialTheme.colorScheme
     var lastTrayColor by remember { mutableStateOf(trayColor) }
     if (docked) lastTrayColor = trayColor
-    val background = (if (docked) trayColor else lastTrayColor) ?: trayScheme.surface
+    val glass = LocalGlassDesign.current
+    val background = if (glass) Color.Transparent else (if (docked) trayColor else lastTrayColor) ?: trayScheme.surface
     val density = LocalDensity.current
     val ime = WindowInsets.ime
     val navigation = WindowInsets.navigationBars
@@ -280,7 +282,7 @@ private fun BrowsingScaffold(
     ) { children, constraints ->
         val bar = children[2].measure(constraints.copy(minHeight = 0))
         val barTop = constraints.maxHeight - bar.height
-        val pageHeight = if (docked) {
+        val pageHeight = if (docked && !glass) {
             (constraints.maxHeight - (bar.height * dockProgress).roundToInt()).coerceAtLeast(0)
         } else {
             constraints.maxHeight

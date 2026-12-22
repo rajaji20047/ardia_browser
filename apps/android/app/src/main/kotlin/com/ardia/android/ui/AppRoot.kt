@@ -364,7 +364,7 @@ internal fun BrowserOverlay(visible: Boolean, content: @Composable () -> Unit) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.surface.let { if (com.ardia.android.theme.LocalGlassDesign.current) it.copy(alpha = 0.45f) else it })
                 .then(if (visible) Modifier else Modifier.clearAndSetSemantics {})
                 .pointerInput(visible) {
                     awaitPointerEventScope {

@@ -124,7 +124,8 @@ fun ReaderScreen(session: PageReader, reading: Reading) {
     val phase = session.phase
     BackHandler { reading.closeReader() }
     ReaderSystemBars(dark = theme == ReaderTheme.Dark)
-    Column(Modifier.fillMaxSize().background(ink.background).windowInsetsPadding(WindowInsets.statusBars)) {
+    val readerBackground = if (com.ardia.android.theme.LocalGlassDesign.current) ink.background.copy(alpha = 0.86f) else ink.background
+    Column(Modifier.fillMaxSize().background(readerBackground).windowInsetsPadding(WindowInsets.statusBars)) {
         Row(Modifier.fillMaxWidth().height(Bar.topAppBar).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             BarIconButton(ArdiaSymbols.xmark, ReaderWords.close, reading::closeReader, tint = ink.ink)
             Spacer(Modifier.weight(1f))

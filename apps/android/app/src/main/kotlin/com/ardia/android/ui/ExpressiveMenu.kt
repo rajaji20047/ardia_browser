@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.ardia.android.theme.LocalGlassClarity
+import com.ardia.android.theme.LocalGlassDesign
 import com.ardia.design.ArdiaSymbols
 
 internal class MenuItems {
@@ -88,10 +90,13 @@ internal class MenuItems {
 internal fun ExpressiveMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
-    containerColor: Color = MenuDefaults.groupStandardContainerColor,
+    containerColor: Color? = null,
     content: MenuItems.() -> Unit,
 ) {
+    val fill = containerColor ?: MenuDefaults.groupStandardContainerColor.let {
+        if (LocalGlassDesign.current) it.copy(alpha = 0.68f - 0.2f * LocalGlassClarity.current.toFloat().coerceIn(0f, 1f)) else it
+    }
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismissRequest) {
-        MenuItems().apply(content).Content(containerColor)
+        MenuItems().apply(content).Content(fill)
     }
 }
