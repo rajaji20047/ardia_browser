@@ -111,8 +111,18 @@ internal data class SearchRows<T>(val query: String, val local: List<T>, val mer
         query != text -> emptyList()
         incognito -> local
         else -> merged ?: local
+    }.filterNot { row ->
+        val shownText = when (row) {
+            is Suggestion.Search -> row.query
+            is Suggestion.Page -> row.title
+            else -> null
+        }
+        shownText != null && isTokenLike(shownText)
     }
 }
+
+internal fun isTokenLike(text: String): Boolean =
+    text.length > 24 && !text.contains(' ') && text.all { it.isLetterOrDigit() || it == '_' || it == '-' || it == '.' }
 
 private val suggestClient by lazy { SystemTrust.client().callTimeout(3, TimeUnit.SECONDS).build() }
 
@@ -538,7 +548,7 @@ private fun readClipboardQuery(context: android.content.Context): String? {
     val clip = runCatching { manager.primaryClip }.getOrNull() ?: return null
     if (clip.itemCount <= 0) return null
     val text = runCatching { clip.getItemAt(0).coerceToText(context)?.toString() }.getOrNull()?.trim() ?: return null
-    if (text.isEmpty() || text.length > MAX_PASTE_LENGTH) return null
+    if (text.isEmpty() || text.length > MAX_PASTE_LENGTH || isTokenLike(text)) return null
     return text.replace('\n', ' ').replace('\r', ' ')
 }
 

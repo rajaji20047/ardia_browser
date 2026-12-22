@@ -119,7 +119,7 @@ fun plusMenuFill(): Color = MenuDefaults.groupStandardContainerColor.let { fill 
 @Composable
 fun LoadWash(progress: Float, loading: Boolean, modifier: Modifier = Modifier) {
     val shown by animateFloatAsState(if (loading) progress.coerceIn(0.08f, 1f) else 0f, tween(if (loading) 250 else 350, easing = Emphasized), label = "wash")
-    val tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+    val tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
     Box(modifier.drawBehind { if (shown > 0f) drawRect(tint, size = Size(size.width * shown, size.height)) })
 }
 

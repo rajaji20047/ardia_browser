@@ -170,13 +170,17 @@ fun StartScreen(browser: Browser, searchProgress: State<Float>) {
                 },
         ) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                StartMark(
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    HomeClock(ink)
+                    StartMark(
                     incognito = incognito,
                     ink = ink,
                     reduceMotion = reduceMotion,
                     enabled = !obscured,
-                    onOpen = browser::newTab,
-                )
+                        onOpen = browser::newTab,
+                    )
+                    if (!incognito) HomeShortcuts(browser, ink)
+                }
             }
             if (!incognito) StartShelf(browser, startPreferences, shownSpace, plate, ink, Modifier.fillMaxWidth().heightIn(max = shelfMax).padding(bottom = Spacing.page))
         }
