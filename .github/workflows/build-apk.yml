@@ -18,7 +18,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -42,51 +42,43 @@ jobs:
           echo "code=$(sed -n 's/^code=//p' <<<"$planned")" >> "$GITHUB_OUTPUT"
       - name: Room for the build
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: apps/phone/pnpm-lock.yaml
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: 17
-      - id: gradle-key
-        run: echo "key=gradle-phone-${{ hashFiles('apps/phone/android/gradle/wrapper/gradle-wrapper.properties', 'apps/phone/android/**/*.gradle', 'packages/phone/android/build.gradle', 'apps/phone/pnpm-lock.yaml') }}" >> "$GITHUB_OUTPUT"
-      - id: gradle
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ steps.gradle-key.outputs.key }}-${{ steps.plan.outputs.commit }}
-          restore-keys: |
-            ${{ steps.gradle-key.outputs.key }}-
-            gradle-phone-
       - name: The Android SDK parts the build pins
         run: |
           set -euo pipefail
+          ndk="$(sed -n 's/^ndkVersion=//p' packages/mobile-core/android/core.properties)"
           manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$manager" --licenses > /dev/null || true
-          "$manager" --install "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1" > /dev/null
-      - name: Talk to Me's engine (Phonon, built from source or restored)
-        if: ${{ hashFiles('.github/actions/phonon-android/action.yml') != '' }}
+          "$manager" --install "platforms;android-37.0" "build-tools;37.0.0" "platforms;android-36" "ndk;$ndk" > /dev/null
+      - id: rust-env
+        uses: ./.github/actions/rust-env
+        with:
+          cache_prefix: mobile-core-android-v2
+          lock_hash: ${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          target: aarch64-linux-android
+          use_lld: "true"
+      - id: phonon
+        name: Talk to Me's engine (Phonon, built from source or restored)
         uses: ./.github/actions/phonon-android
-      - name: The phone app's dependencies
-        run: (cd apps/phone && pnpm install --frozen-lockfile)
-      - name: Build the release APK (store, R8 on)
+      - name: Build Android Rust release core
+        run: scripts/mobile/build-android-core.sh --abi arm64-v8a --profile mobile
+      - name: Build the native release APK (unsigned)
         env:
-          COMMIT: ${{ steps.plan.outputs.commit }}
           VERSION: ${{ steps.plan.outputs.version }}
+          PHONON: ${{ steps.phonon.outputs.dir }}
         run: |
           set -euo pipefail
-          export TMPDIR="$RUNNER_TEMP"
-          ARDIA_APK_DIR="$RUNNER_TEMP/android-build" ARDIA_GRADLE_EPHEMERAL=1 \
-            apps/phone/scripts/build-apk "Ardia-$VERSION" --store --commit "$COMMIT" --version "$VERSION"
-          test -s "$RUNNER_TEMP/android-build/Ardia-$VERSION-r8/index.android.bundle.map"
+          [ -n "$PHONON" ] || { echo "the Phonon step gave no folder"; exit 1; }
+          TMPDIR="$RUNNER_TEMP" apps/android/scripts/build-release-apk "$RUNNER_TEMP/android-build" --version "$VERSION" --phonon "$PHONON" --format apk --prebuilt
+          mv "$RUNNER_TEMP/android-build/android-$VERSION.apk" "$RUNNER_TEMP/android-build/Ardia-$VERSION.apk"
+          mv "$RUNNER_TEMP/android-build/android-$VERSION.txt" "$RUNNER_TEMP/android-build/Ardia-$VERSION.txt" || true
           echo "built on: GitHub Actions run $GITHUB_RUN_ID" >> "$RUNNER_TEMP/android-build/Ardia-$VERSION.txt"
-          cat "$RUNNER_TEMP/android-build/Ardia-$VERSION.txt" >> "$GITHUB_STEP_SUMMARY"
       - name: Sign with the fork release key
         env:
           VERSION: ${{ steps.plan.outputs.version }}
@@ -113,16 +105,9 @@ jobs:
           sed -i '/^signer sha256:/d; /^sha256:/d; /^apk:/d' "$out/Ardia-$VERSION.txt"
           echo "apk: Ardia-$VERSION.apk ($(wc -c < "$out/Ardia-$VERSION.apk" | tr -d ' ') bytes)" >> "$out/Ardia-$VERSION.txt"
           sha256sum "$out/Ardia-$VERSION.apk" >> "$out/Ardia-$VERSION.txt"
-      - if: ${{ success() && steps.gradle.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ steps.gradle-key.outputs.key }}-${{ steps.plan.outputs.commit }}
       - name: Release with the APK
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.plan.outputs.version }}
           CODE: ${{ steps.plan.outputs.code }}
           COMMIT: ${{ steps.plan.outputs.commit }}

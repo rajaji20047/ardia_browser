@@ -388,7 +388,7 @@ android {
             "$clientVariable must be a Google OAuth client ID"
         }
         buildConfigField("String", "ARDIA_GOOGLE_DRIVE_ANDROID_CLIENT_ID", "\"$client\"")
-        buildConfigField("boolean", "ARDIA_SELF_UPDATE_ENABLED", "$storeUpgrade")
+        buildConfigField("boolean", "ARDIA_SELF_UPDATE_ENABLED", "false")
         manifestPlaceholders["ardiaLabel"] = if (releaseTarget) "Ardia" else "@string/app_name"
         minSdk = 29
         targetSdk = 36
