@@ -1,6 +1,7 @@
 package com.ardia.android.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -94,10 +95,13 @@ internal fun ExpressiveMenu(
     content: MenuItems.() -> Unit,
 ) {
     val fill = containerColor ?: MenuDefaults.groupStandardContainerColor.let {
-        if (LocalGlassDesign.current) it.copy(alpha = 0.50f - 0.14f * LocalGlassClarity.current.toFloat().coerceIn(0f, 1f)) else it
+        if (LocalGlassDesign.current) it.copy(alpha = 0.30f - 0.10f * LocalGlassClarity.current.toFloat().coerceIn(0f, 1f)) else it
     }
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismissRequest) {
         GlassWindowBlur()
-        MenuItems().apply(content).Content(fill)
+        Box {
+            if (LocalGlassDesign.current) GlassBlurLayer(Modifier.matchParentSize(), tint = fill)
+            MenuItems().apply(content).Content(if (LocalGlassDesign.current) fill.copy(alpha = 0.35f) else fill)
+        }
     }
 }

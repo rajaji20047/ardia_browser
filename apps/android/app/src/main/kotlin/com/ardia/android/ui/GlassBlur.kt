@@ -10,7 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -31,7 +31,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
@@ -86,7 +86,7 @@ fun GlassBlurLayer(modifier: Modifier = Modifier, tint: Color) {
     val state = LocalGlassBackdrop.current
     val bitmap = state?.bitmap
     var origin by rememberOrigin()
-    Box(modifier.onGloballyPositioned { origin = it.positionInWindow() }) {
+    Box(modifier.clip(androidx.compose.ui.graphics.RectangleShape).onGloballyPositioned { origin = it.positionOnScreen() }) {
         if (bitmap != null && state != null && state.pageWidth > 0) {
             val density = LocalDensity.current
             Image(
@@ -100,7 +100,7 @@ fun GlassBlurLayer(modifier: Modifier = Modifier, tint: Color) {
                             (state.pageOrigin.y - origin.y).toInt(),
                         )
                     }
-                    .size(
+                    .requiredSize(
                         with(density) { state.pageWidth.toDp() },
                         with(density) { state.pageHeight.toDp() },
                     )
@@ -143,8 +143,8 @@ fun glassPillTint(): Brush {
     return Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = 0.20f),
-            base.copy(alpha = 0.30f),
-            base.copy(alpha = 0.42f),
+            base.copy(alpha = 0.16f),
+            base.copy(alpha = 0.26f),
         ),
     )
 }

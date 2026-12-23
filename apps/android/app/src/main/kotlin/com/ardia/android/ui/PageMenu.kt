@@ -131,12 +131,14 @@ fun PageMenuSheet(browser: Browser, tab: Tab, page: Page?) {
         onDismissRequest = browser::closePageMenu,
         sheetState = sheet,
         modifier = Modifier.statusBarsPadding(),
-        containerColor = scheme.surfaceContainerLow.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.42f else 1f),
+        containerColor = scheme.surfaceContainerLow.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.18f else 1f),
         scrimColor = Color.Black.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.18f else 0.32f),
         dragHandle = null,
     ) {
         GlassWindowBlur()
         BackHandler(enabled = pane == PageMenuPane.Site) { pane = PageMenuPane.Main }
+        Box {
+        if (com.ardia.android.theme.LocalGlassDesign.current) GlassBlurLayer(Modifier.matchParentSize(), tint = scheme.surfaceContainerLow.copy(alpha = 0.30f))
         AnimatedContent(targetState = pane, transitionSpec = { paneTransition(targetState == PageMenuPane.Site, reduceMotion) }, label = "page-menu-pane") { shown ->
             if (shown == PageMenuPane.Site) {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
@@ -280,9 +282,11 @@ fun PageMenuSheet(browser: Browser, tab: Tab, page: Page?) {
                 }
             }
         }
+        }
     }
     if (askingTranslate) {
         AlertDialog(
+            containerColor = scheme.surfaceContainerHigh.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.55f else 1f),
             onDismissRequest = { askingTranslate = false },
             title = { GlassWindowBlur(); Text(PageMenuWords.TRANSLATE_ASK) },
             text = { Text(PageMenuWords.TRANSLATE_WHY) },
@@ -419,8 +423,10 @@ fun LinkMenuSheet(browser: Browser, menu: LinkMenu) {
     }
     val privately = menu.isPrivate
     val peekable = LinkPeek.peekableLink(target, menu.inPeek)
-    ModalBottomSheet(onDismissRequest = browser::dismissLinkMenu, containerColor = scheme.surfaceContainerLow.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.42f else 1f), scrimColor = Color.Black.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.18f else 0.32f)) {
+    ModalBottomSheet(onDismissRequest = browser::dismissLinkMenu, containerColor = scheme.surfaceContainerLow.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.18f else 1f), scrimColor = Color.Black.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.18f else 0.32f)) {
         GlassWindowBlur()
+        Box {
+        if (com.ardia.android.theme.LocalGlassDesign.current) GlassBlurLayer(Modifier.matchParentSize(), tint = scheme.surfaceContainerLow.copy(alpha = 0.30f))
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(
                 (target as? PressTarget.Link)?.text?.takeIf { it.isNotBlank() } ?: link ?: target.url,
@@ -464,6 +470,7 @@ fun LinkMenuSheet(browser: Browser, menu: LinkMenu) {
                     }
                 }
             }
+        }
         }
     }
 }
