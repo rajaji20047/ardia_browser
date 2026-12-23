@@ -95,13 +95,13 @@ internal fun ExpressiveMenu(
     content: MenuItems.() -> Unit,
 ) {
     val fill = containerColor ?: MenuDefaults.groupStandardContainerColor.let {
-        if (LocalGlassDesign.current) it.copy(alpha = 0.30f - 0.10f * LocalGlassClarity.current.toFloat().coerceIn(0f, 1f)) else it
+        if (LocalGlassDesign.current) it.copy(alpha = 0.94f - 0.06f * LocalGlassClarity.current.toFloat().coerceIn(0f, 1f)) else it
     }
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismissRequest) {
         GlassWindowBlur()
         Box {
-            if (LocalGlassDesign.current) GlassBlurLayer(Modifier.matchParentSize(), tint = fill)
-            MenuItems().apply(content).Content(if (LocalGlassDesign.current) fill.copy(alpha = 0.35f) else fill)
+            if (LocalGlassDesign.current) GlassBlurLayer(Modifier.matchParentSize(), tint = fill.copy(alpha = 0.60f))
+            MenuItems().apply(content).Content(if (LocalGlassDesign.current) fill.copy(alpha = 0.55f) else fill)
         }
     }
 }

@@ -301,7 +301,7 @@ fun SearchSheet(browser: Browser, session: SearchSession, progress: Animatable<F
             color = if (com.ardia.android.theme.LocalGlassDesign.current) androidx.compose.ui.graphics.Color.Transparent else scheme.surfaceContainerLow,
         ) {
             Box {
-                if (com.ardia.android.theme.LocalGlassDesign.current) GlassBlurLayer(Modifier.matchParentSize(), tint = scheme.surfaceContainerLow.copy(alpha = 0.42f))
+                if (com.ardia.android.theme.LocalGlassDesign.current) GlassBlurLayer(Modifier.matchParentSize(), tint = scheme.surfaceContainerLow.copy(alpha = 0.66f))
             Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 8.dp).size(32.dp, 4.dp).clip(CircleShape).background(scheme.onSurfaceVariant.copy(alpha = 0.4f)))
                 if (incognito && typed.isBlank() && searchScope == null) {

@@ -86,7 +86,8 @@ fun GlassBlurLayer(modifier: Modifier = Modifier, tint: Color) {
     val state = LocalGlassBackdrop.current
     val bitmap = state?.bitmap
     var origin by rememberOrigin()
-    Box(modifier.clip(androidx.compose.ui.graphics.RectangleShape).onGloballyPositioned { origin = it.positionOnScreen() }) {
+    val fallback = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f)
+    Box(modifier.clip(androidx.compose.ui.graphics.RectangleShape).background(fallback).onGloballyPositioned { origin = it.positionOnScreen() }) {
         if (bitmap != null && state != null && state.pageWidth > 0) {
             val density = LocalDensity.current
             Image(
@@ -106,7 +107,7 @@ fun GlassBlurLayer(modifier: Modifier = Modifier, tint: Color) {
                     )
                     .graphicsLayer {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            renderEffect = androidx.compose.ui.graphics.BlurEffect(55f, 55f, TileMode.Clamp)
+                            renderEffect = androidx.compose.ui.graphics.BlurEffect(90f, 90f, TileMode.Clamp)
                         }
                     },
             )
@@ -142,9 +143,9 @@ fun glassPillTint(): Brush {
     val base = scheme.surfaceContainer
     return Brush.verticalGradient(
         listOf(
-            Color.White.copy(alpha = 0.20f),
-            base.copy(alpha = 0.16f),
-            base.copy(alpha = 0.26f),
+            Color.White.copy(alpha = 0.34f),
+            base.copy(alpha = 0.55f),
+            base.copy(alpha = 0.68f),
         ),
     )
 }

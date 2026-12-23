@@ -357,9 +357,9 @@ fun glassScheme(accentHex: String, look: ProfileLook, dark: Boolean, clarity: Do
 
 fun ColorScheme.glassified(clarity: Double): ColorScheme {
     val clear = clarity.toFloat().coerceIn(0f, 1f)
-    val surfaceAlpha = 0.85f - 0.35f * clear
-    val containerAlpha = 0.8f - 0.35f * clear
-    val raisedAlpha = 0.86f - 0.34f * clear
+    val surfaceAlpha = 0.97f - 0.07f * clear
+    val containerAlpha = 0.96f - 0.08f * clear
+    val raisedAlpha = 0.97f - 0.07f * clear
     return copy(
         background = background.copy(alpha = surfaceAlpha),
         surface = surface.copy(alpha = surfaceAlpha),
@@ -380,7 +380,7 @@ fun ColorScheme.glassified(clarity: Double): ColorScheme {
     )
 }
 
-fun glassBarAlpha(clarity: Double): Float = 0.52f - 0.24f * clarity.toFloat().coerceIn(0f, 1f)
+fun glassBarAlpha(clarity: Double): Float = 0.94f - 0.08f * clarity.toFloat().coerceIn(0f, 1f)
 
 @Immutable
 data class BarLook(val scheme: ColorScheme? = null, val tint: Color? = null, val plusTint: Color? = null, val menuTint: Color? = null)

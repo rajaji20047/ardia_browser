@@ -130,13 +130,13 @@ fun barFill(): Color {
 @Composable
 fun glassFieldFill(): Color {
     val fill = MaterialTheme.colorScheme.surfaceContainerHigh
-    return if (LocalGlassDesign.current) fill.copy(alpha = 0.20f) else fill
+    return if (LocalGlassDesign.current) fill.copy(alpha = 0.72f) else fill
 }
 
 @Composable
 fun plusMenuFill(): Color {
     val fill = MenuDefaults.groupStandardContainerColor.let { LocalBarLook.current.menuTint?.compositeOver(it) ?: it }
-    return if (LocalGlassDesign.current) fill.copy(alpha = 0.68f - 0.2f * LocalGlassClarity.current.toFloat().coerceIn(0f, 1f)) else fill
+    return if (LocalGlassDesign.current) fill.copy(alpha = 0.94f - 0.06f * LocalGlassClarity.current.toFloat().coerceIn(0f, 1f)) else fill
 }
 
 @Composable
