@@ -131,9 +131,11 @@ fun PageMenuSheet(browser: Browser, tab: Tab, page: Page?) {
         onDismissRequest = browser::closePageMenu,
         sheetState = sheet,
         modifier = Modifier.statusBarsPadding(),
-        containerColor = scheme.surfaceContainerLow,
+        containerColor = scheme.surfaceContainerLow.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.42f else 1f),
+        scrimColor = Color.Black.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.18f else 0.32f),
         dragHandle = null,
     ) {
+        GlassWindowBlur()
         BackHandler(enabled = pane == PageMenuPane.Site) { pane = PageMenuPane.Main }
         AnimatedContent(targetState = pane, transitionSpec = { paneTransition(targetState == PageMenuPane.Site, reduceMotion) }, label = "page-menu-pane") { shown ->
             if (shown == PageMenuPane.Site) {
@@ -282,7 +284,7 @@ fun PageMenuSheet(browser: Browser, tab: Tab, page: Page?) {
     if (askingTranslate) {
         AlertDialog(
             onDismissRequest = { askingTranslate = false },
-            title = { Text(PageMenuWords.TRANSLATE_ASK) },
+            title = { GlassWindowBlur(); Text(PageMenuWords.TRANSLATE_ASK) },
             text = { Text(PageMenuWords.TRANSLATE_WHY) },
             confirmButton = {
                 TextButton(onClick = {
@@ -331,7 +333,7 @@ class MenuGroupScope {
 fun MenuGroup(content: MenuGroupScope.() -> Unit) {
     val items = MenuGroupScope().apply(content).items
     if (items.isEmpty()) return
-    val fill = MaterialTheme.colorScheme.surfaceContainerHighest
+    val fill = MaterialTheme.colorScheme.surfaceContainerHighest.let { if (com.ardia.android.theme.LocalGlassDesign.current) it.copy(alpha = 0.48f) else it }
     Column(
         Modifier
             .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -417,7 +419,8 @@ fun LinkMenuSheet(browser: Browser, menu: LinkMenu) {
     }
     val privately = menu.isPrivate
     val peekable = LinkPeek.peekableLink(target, menu.inPeek)
-    ModalBottomSheet(onDismissRequest = browser::dismissLinkMenu, containerColor = scheme.surfaceContainerLow) {
+    ModalBottomSheet(onDismissRequest = browser::dismissLinkMenu, containerColor = scheme.surfaceContainerLow.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.42f else 1f), scrimColor = Color.Black.copy(alpha = if (com.ardia.android.theme.LocalGlassDesign.current) 0.18f else 0.32f)) {
+        GlassWindowBlur()
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(
                 (target as? PressTarget.Link)?.text?.takeIf { it.isNotBlank() } ?: link ?: target.url,
@@ -472,13 +475,13 @@ fun PageRequestDialog(request: PageRequest, onChooseFiles: (PageRequest) -> Unit
     when (val kind = request.kind) {
         is PageRequest.Kind.Alert -> AlertDialog(
             onDismissRequest = request::dismiss,
-            title = { Text(title) },
+            title = { GlassWindowBlur(); Text(title) },
             text = { Text(kind.message) },
             confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Accepted) }) { Text("OK") } },
         )
         is PageRequest.Kind.Confirm -> AlertDialog(
             onDismissRequest = request::dismiss,
-            title = { Text(title) },
+            title = { GlassWindowBlur(); Text(title) },
             text = { Text(kind.message) },
             confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Accepted) }) { Text("OK") } },
             dismissButton = { TextButton(onClick = request::dismiss) { Text("Cancel") } },
@@ -487,7 +490,7 @@ fun PageRequestDialog(request: PageRequest, onChooseFiles: (PageRequest) -> Unit
             var text by remember(request.id) { mutableStateOf(kind.defaultText) }
             AlertDialog(
                 onDismissRequest = request::dismiss,
-                title = { Text(title) },
+                title = { GlassWindowBlur(); Text(title) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (kind.message.isNotBlank()) Text(kind.message)
@@ -503,7 +506,7 @@ fun PageRequestDialog(request: PageRequest, onChooseFiles: (PageRequest) -> Unit
             var password by remember(request.id) { mutableStateOf("") }
             AlertDialog(
                 onDismissRequest = request::dismiss,
-                title = { Text(title) },
+                title = { GlassWindowBlur(); Text(title) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         runCatching { request.message(context) }.getOrNull()?.let { Text(it) }
@@ -518,7 +521,7 @@ fun PageRequestDialog(request: PageRequest, onChooseFiles: (PageRequest) -> Unit
         is PageRequest.Kind.Permission -> key(request.id) { SitePermissionPrompt(request, kind.permission, title) }
         is PageRequest.Kind.OpenExternal -> AlertDialog(
             onDismissRequest = request::dismiss,
-            title = { Text(title) },
+            title = { GlassWindowBlur(); Text(title) },
             confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Accepted) }) { Text("Open") } },
             dismissButton = { TextButton(onClick = request::dismiss) { Text("Cancel") } },
         )

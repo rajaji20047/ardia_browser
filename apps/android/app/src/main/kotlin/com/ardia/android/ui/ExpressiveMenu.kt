@@ -94,9 +94,10 @@ internal fun ExpressiveMenu(
     content: MenuItems.() -> Unit,
 ) {
     val fill = containerColor ?: MenuDefaults.groupStandardContainerColor.let {
-        if (LocalGlassDesign.current) it.copy(alpha = 0.68f - 0.2f * LocalGlassClarity.current.toFloat().coerceIn(0f, 1f)) else it
+        if (LocalGlassDesign.current) it.copy(alpha = 0.50f - 0.14f * LocalGlassClarity.current.toFloat().coerceIn(0f, 1f)) else it
     }
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismissRequest) {
+        GlassWindowBlur()
         MenuItems().apply(content).Content(fill)
     }
 }

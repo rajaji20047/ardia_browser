@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -98,18 +99,25 @@ fun BoxScope.BarPlace(modifier: Modifier = Modifier, content: @Composable BoxSco
 
 @Composable
 fun BarSurface(modifier: Modifier = Modifier, plain: Boolean = false, content: @Composable RowScope.() -> Unit) {
+    val glass = LocalGlassDesign.current && !plain
     Surface(
-        modifier = modifier.fillMaxWidth().height(Bar.height),
+        modifier = modifier.fillMaxWidth().height(Bar.height).then(if (glass) Modifier.glassPillEdge() else Modifier),
         shape = CircleShape,
-        color = if (plain) Color.Transparent else barFill(),
-        shadowElevation = if (plain) 0.dp else 2.dp,
+        color = if (plain || glass) Color.Transparent else barFill(),
+        shadowElevation = if (plain) 0.dp else if (glass) 10.dp else 2.dp,
     ) {
-        Row(
-            modifier = Modifier.fillMaxHeight().padding(horizontal = Bar.pad),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Bar.gap),
-            content = content,
-        )
+        Box(Modifier.fillMaxHeight()) {
+            if (glass) {
+                GlassBlurLayer(Modifier.fillMaxSize(), tint = Color.Transparent)
+                Box(Modifier.fillMaxSize().background(glassPillTint()))
+            }
+            Row(
+                modifier = Modifier.fillMaxHeight().padding(horizontal = Bar.pad),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Bar.gap),
+                content = content,
+            )
+        }
     }
 }
 
@@ -122,7 +130,7 @@ fun barFill(): Color {
 @Composable
 fun glassFieldFill(): Color {
     val fill = MaterialTheme.colorScheme.surfaceContainerHigh
-    return if (LocalGlassDesign.current) fill.copy(alpha = 0.34f) else fill
+    return if (LocalGlassDesign.current) fill.copy(alpha = 0.20f) else fill
 }
 
 @Composable
@@ -321,15 +329,21 @@ fun BarPill(
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
+    val glass = LocalGlassDesign.current
     Surface(
-        modifier = modifier.height(Bar.pillHeight).widthIn(max = Bar.pillMaxWidth),
+        modifier = modifier.height(Bar.pillHeight).widthIn(max = Bar.pillMaxWidth).then(if (glass) Modifier.glassPillEdge() else Modifier),
         shape = CircleShape,
-        color = barFill(),
-        shadowElevation = 2.dp,
+        color = if (glass) Color.Transparent else barFill(),
+        shadowElevation = if (glass) 10.dp else 2.dp,
     ) {
-        Box(
-            Modifier
-                .then(if (pager != null && onStep != null) Modifier.tabSwipeGesture(pager, onStep) else Modifier)
+        Box {
+            if (glass) {
+                GlassBlurLayer(Modifier.matchParentSize(), tint = Color.Transparent)
+                Box(Modifier.matchParentSize().background(glassPillTint()))
+            }
+            Box(
+                Modifier
+                    .then(if (pager != null && onStep != null) Modifier.tabSwipeGesture(pager, onStep) else Modifier)
                 .combinedClickableCompat(onClick = onExpand, onLongClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onMenu()
@@ -344,6 +358,7 @@ fun BarPill(
             ) {
                 AddressGlyph(model, Bar.pillIcon)
                 Text(model.host, style = MaterialType.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             }
         }
     }

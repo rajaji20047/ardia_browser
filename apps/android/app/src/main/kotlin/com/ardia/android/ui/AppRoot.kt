@@ -206,7 +206,10 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit) {
         }
     }
     LaunchedEffect(browser) { browser.downloads.finished.collect { snackbar.showSnackbar("Downloaded $it") } }
+    val glassBackdrop = remember { GlassBackdropState() }
     ArdiaRustTheme(choice, synced, incognito = privateContext, pageTone = pageTone.takeIf { surface == Surface.Browsing }) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+        GlassBackdropCapture(page, choice.style == "glass" && surface == Surface.Browsing)
         val scheme = MaterialTheme.colorScheme
         val dark = LocalAppDark.current
         val covered = settingsOpen || library != null || archive || !onboarded
@@ -335,6 +338,7 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit) {
                 snackbar,
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = Bar.height + Bar.inset * 2 + miniPlayerRoom(miniPlayer, surface, barCollapsed)),
             ) { Snackbar(it) }
+        }
         }
     }
     ArdiaRustTheme(choice, synced) {

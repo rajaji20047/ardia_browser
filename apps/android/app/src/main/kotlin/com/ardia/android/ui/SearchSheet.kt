@@ -298,8 +298,10 @@ fun SearchSheet(browser: Browser, session: SearchSession, progress: Animatable<F
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },
             shape = Corners.top(Radius.panel),
-            color = scheme.surfaceContainerLow,
+            color = if (com.ardia.android.theme.LocalGlassDesign.current) androidx.compose.ui.graphics.Color.Transparent else scheme.surfaceContainerLow,
         ) {
+            Box {
+                if (com.ardia.android.theme.LocalGlassDesign.current) GlassBlurLayer(Modifier.matchParentSize(), tint = scheme.surfaceContainerLow.copy(alpha = 0.42f))
             Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 8.dp).size(32.dp, 4.dp).clip(CircleShape).background(scheme.onSurfaceVariant.copy(alpha = 0.4f)))
                 if (incognito && typed.isBlank() && searchScope == null) {
@@ -444,6 +446,7 @@ fun SearchSheet(browser: Browser, session: SearchSession, progress: Animatable<F
                         BarIconButton(ArdiaSymbols.mic, "Voice Search", onVoiceSearch, width = 44.dp)
                     }
                 }
+            }
             }
         }
     }
