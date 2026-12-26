@@ -200,9 +200,9 @@ private object OnboardingMotion {
 }
 
 private object OnboardingWords {
-    const val syncOffer = "Your Mac’s tabs, right here. End-to-end encrypted."
-    const val syncConnected = "Your Mac’s tabs are here, end-to-end encrypted."
-    const val connect = "Connect to Your Mac"
+    const val syncOffer = "Your computer’s tabs, right here. End-to-end encrypted."
+    const val syncConnected = "Your computer’s tabs are here, end-to-end encrypted."
+    const val connect = "Connect to Your Computer"
     const val setDefault = "Set as Default Browser"
     const val openDefaultApps = "Open Default Apps"
 }
