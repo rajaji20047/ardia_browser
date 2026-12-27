@@ -9,7 +9,6 @@ import com.ardia.android.browse.Browser
 import com.ardia.android.browse.LibrarySection
 import com.ardia.android.browse.SitePermissions
 import com.ardia.android.filtering.AndroidBlocking
-import com.ardia.android.telemetry.PreferencesTelemetryStore
 import com.ardia.android.testing.MainThreadWatch
 import com.ardia.android.testing.WatchedContext
 import com.ardia.browser.SitePermission
@@ -80,7 +79,6 @@ class LaunchMainThreadTest {
         found.forEach { println("FOUND $it") }
         assertEquals("the main thread waits for these settings files", emptySet<String>(), waitedFor)
         assertEquals(emptySet<String>(), found)
-        assertTrue("${context.readAway}", PreferencesTelemetryStore.FILE in context.readAway)
     }
 
     private fun waitsFor(file: String, reader: Class<*>? = null): Browser {
@@ -117,7 +115,7 @@ class LaunchMainThreadTest {
     fun damagedFilesNeverStopTheLaunch() {
         File(host.cacheDir, "Blocking/Filters").apply { mkdirs() }.resolve("filters.json").writeText("{ not json")
         File(host.dataDir, "shared_prefs").apply { mkdirs() }.resolve("${AirTrafficStore.PREFERENCES}.xml").writeText("not xml")
-        context.unreadable = PreferencesTelemetryStore.FILE
+        context.unreadable = "ardia-native-telemetry"
         app.onCreate()
         val browser = launched()
         assertEquals(null, browser.blocking.lists.state.value.lastUpdated)

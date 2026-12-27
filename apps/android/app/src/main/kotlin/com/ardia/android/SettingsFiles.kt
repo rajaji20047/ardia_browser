@@ -4,7 +4,6 @@ import android.content.Context
 import com.ardia.android.browse.AirTrafficStore
 import com.ardia.android.browse.SitePermissions
 import com.ardia.android.reading.ReadingChoices
-import com.ardia.android.telemetry.PreferencesTelemetryStore
 import com.ardia.browser.PageMediaSettingsStore
 
 internal object SettingsFiles {
@@ -13,7 +12,6 @@ internal object SettingsFiles {
         AirTrafficStore.PREFERENCES,
         SitePermissions.PREFERENCES,
         PageMediaSettingsStore.FILE,
-        PreferencesTelemetryStore.FILE,
     )
 
     fun load(context: Context) {

@@ -38,6 +38,7 @@ use crate::engine_api::{
 
 #[cfg(windows)]
 use crate::windows as hidden_windows;
+mod clipboard;
 mod extension_requests;
 #[cfg(not(windows))]
 mod hidden_windows;
@@ -750,7 +751,7 @@ struct DesktopTab {
     key: String,
     window: Option<EngineWindowId>,
     info: TabInfo,
-    discarded: bool,
+    reannounce_url: bool,
     phase: Phase,
     frame: Option<Rect>,
     frame_request: u64,
@@ -1365,6 +1366,7 @@ impl DesktopShared {
             wants_window: flag("window"),
             popup: rect_of(payload.get("popup")),
             click: OfferClick::told(flag("fromClick"), flag("mouseClick")),
+            user_gesture: flag("userGesture"),
             target_window,
             before,
         };
@@ -1422,7 +1424,7 @@ impl DesktopShared {
                     if loading && !entry.info.loading {
                         events.push(EngineEvent::LoadingChanged { tab, loading: true });
                     }
-                    if url != entry.info.url {
+                    if std::mem::take(&mut entry.reannounce_url) || url != entry.info.url {
                         entry.info.url = url.clone();
                         events.push(EngineEvent::UrlChanged { tab, url });
                     }
@@ -1545,7 +1547,7 @@ impl DesktopShared {
                     }
                 }
                 "discarded" => {
-                    entry.discarded = true;
+                    entry.reannounce_url = false;
                     entry.info.discarded = true;
                     events.push(EngineEvent::DiscardedChanged {
                         tab,
@@ -1554,8 +1556,8 @@ impl DesktopShared {
                     });
                 }
                 "ready" => {
-                    if std::mem::take(&mut entry.discarded) {
-                        entry.info.discarded = false;
+                    if std::mem::take(&mut entry.info.discarded) {
+                        entry.reannounce_url = true;
                         events.push(EngineEvent::DiscardedChanged {
                             tab,
                             discarded: false,
@@ -1747,6 +1749,7 @@ pub struct DesktopEngine<T: DesktopTransport> {
     transport: Arc<T>,
     tab_containers: host_info::CapabilityCache,
     extension_windows: host_info::CapabilityCache,
+    private_clipboard: host_info::CapabilityCache,
     page_in_front: host_info::CapabilityCache,
     owner: ThreadId,
     _stays_on_its_thread: PhantomData<MutexGuard<'static, ()>>,
@@ -1854,6 +1857,7 @@ impl<T: DesktopTransport> DesktopEngine<T> {
             transport: Arc::new(transport),
             tab_containers: host_info::CapabilityCache::new(),
             extension_windows: host_info::CapabilityCache::new(),
+            private_clipboard: host_info::CapabilityCache::new(),
             page_in_front: host_info::CapabilityCache::new(),
             owner: std::thread::current().id(),
             _stays_on_its_thread: PhantomData,
@@ -1923,6 +1927,7 @@ impl<T: DesktopTransport> DesktopEngine<T> {
         self.transport.abandon_host_calls();
         self.tab_containers.set(None);
         self.extension_windows.set(None);
+        self.private_clipboard.set(None);
         self.transport.stop();
         self.shared.bus.close();
     }
@@ -2821,45 +2826,6 @@ impl<T: DesktopTransport> BrowserEngine for DesktopEngine<T> {
         }
     }
 
-    fn read_clipboard_text(&self) -> Reply<String> {
-        if self.backend() != EngineBackend::Linux {
-            self.shared.note_unsupported_op();
-            return Reply::err(EngineError::Unsupported("read the clipboard"));
-        }
-        if let Err(error) = self
-            .on_owner()
-            .and_then(|_| self.require_host("read the clipboard"))
-        {
-            return Reply::err(error);
-        }
-        let (responder, reply) = Reply::channel();
-        let shared = Arc::downgrade(&self.shared);
-        self.transport.host_call(
-            "engine.op",
-            &json!({ "op": "readClipboardText" }),
-            0,
-            Box::new(move |result| {
-                if matches!(&result, Err(EngineError::Unsupported(_)))
-                    && let Some(shared) = shared.upgrade()
-                {
-                    shared.note_unsupported_op();
-                }
-                responder.send(result.and_then(|answer| {
-                    answer
-                        .get("text")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                        .ok_or_else(|| {
-                            EngineError::BadReply(format!(
-                                "readClipboardText answered {answer} without text"
-                            ))
-                        })
-                }))
-            }),
-        );
-        reply
-    }
-
     fn hold_tabs_for_cli(&self, holds: &[CliHold]) -> EngineResult<CliHoldsKept> {
         self.hold_tabs_for_cli_op(holds)
     }
@@ -3197,6 +3163,10 @@ impl<T: DesktopTransport> BrowserEngine for DesktopEngine<T> {
         self.answer_tab_prompt(tab, &command, Some(shown))
     }
 
+    fn close_agreed(&self, tab: EngineTabId, _: i32) -> EngineResult<()> {
+        self.close_now(tab)
+    }
+
     fn tab_command(&self, tab: EngineTabId, command: TabCommand) -> EngineResult<()> {
         command.validate()?;
         self.on_owner()?;
@@ -3337,6 +3307,10 @@ impl<T: DesktopTransport> BrowserEngine for DesktopEngine<T> {
 
     fn side_panel_url(&self, tab: EngineTabId, extension_id: &str) -> EngineResult<Option<String>> {
         self.extension_tab_query(tab, "sidePanelUrl", json!({ "extensionId": extension_id }))
+    }
+
+    fn run_extension_shortcut(&self, tab: EngineTabId, key: PressedKey) -> EngineResult<bool> {
+        self.extension_shortcut_op(tab, key)
     }
 
     fn resolve_password_prompt(
@@ -3537,6 +3511,7 @@ impl<T: DesktopTransport> BrowserEngine for DesktopEngine<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ClipboardText;
     use crate::abi::{AcEngineEvent, AcEngineReply};
     use futures::executor::block_on;
     use std::ffi::CString;
@@ -4046,6 +4021,60 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_woken_discarded_tab_reports_its_url_again() {
+        let (engine, host, window, profile) = desktop();
+        let events = engine.subscribe();
+        let tab = open(&engine, window, profile, true);
+        let key = key_of(&engine, tab);
+        let page = json!({ "url": "https://a.test/", "title": "A", "canGoBack": false, "canGoForward": false, "isLoading": false, "committedUrl": "https://a.test/" });
+        navigate(&host, &key, page.clone());
+        send(
+            &host,
+            "tab",
+            json!({ "key": key, "name": "discarded", "data": {} }),
+        );
+        assert!(engine.tab_info(tab).unwrap().discarded);
+        events.drain();
+        send(
+            &host,
+            "tab",
+            json!({ "key": key, "name": "ready", "data": {} }),
+        );
+        assert!(!engine.tab_info(tab).unwrap().discarded);
+        let urls = || {
+            events
+                .drain()
+                .into_iter()
+                .filter(|e| matches!(e, EngineEvent::UrlChanged { .. }))
+                .collect::<Vec<_>>()
+        };
+        assert!(urls().is_empty());
+        send(
+            &host,
+            "tab",
+            json!({ "key": key, "name": "discarded", "data": {} }),
+        );
+        navigate(&host, &key, page.clone());
+        assert!(urls().is_empty());
+        send(
+            &host,
+            "tab",
+            json!({ "key": key, "name": "ready", "data": {} }),
+        );
+        assert!(urls().is_empty());
+        navigate(&host, &key, page.clone());
+        assert_eq!(
+            urls(),
+            vec![EngineEvent::UrlChanged {
+                tab,
+                url: "https://a.test/".into()
+            }]
+        );
+        navigate(&host, &key, page);
+        assert!(urls().is_empty());
+    }
+
     fn container_tab(
         engine: &DesktopEngine<FakeTransport>,
         window: EngineWindowId,
@@ -4229,6 +4258,7 @@ mod tests {
                     done: Vec::new(),
                     active: Some(second),
                     pinned: 1,
+                    size: Some((1504, 816)),
                 },
             )
             .unwrap();
@@ -4242,6 +4272,7 @@ mod tests {
                     done: vec!["r1".into(), "r2".into()],
                     active: None,
                     pinned: 0,
+                    size: None,
                 },
             )
             .unwrap();
@@ -4261,7 +4292,7 @@ mod tests {
             window_ops(&host),
             vec![
                 (
-                    json!({ "op": "extensionWindow", "tabs": [key_of(&engine, second), key_of(&engine, first)], "focused": true, "state": "maximized", "active": key_of(&engine, second), "pinned": 1 }),
+                    json!({ "op": "extensionWindow", "tabs": [key_of(&engine, second), key_of(&engine, first)], "focused": true, "state": "maximized", "active": key_of(&engine, second), "pinned": 1, "widthDip": 1504, "heightDip": 816 }),
                     0x5000
                 ),
                 (
@@ -4314,12 +4345,12 @@ mod tests {
         send(
             &host,
             "extensionCreateWindow",
-            json!({ "request": "c1", "tabs": [], "urls": ["https://x.test/"], "focused": false, "state": "maximized", "type": "popup", "profile": "", "incognito": false }),
+            json!({ "request": "c1", "tabs": [], "urls": ["https://x.test/"], "focused": false, "state": "normal", "type": "popup", "bounds": { "x": -20, "y": 200, "width": 420, "height": 360 }, "display": "65537", "profile": "", "incognito": false }),
         );
         send(
             &host,
             "extensionCreateWindow",
-            json!({ "request": "c2", "tabs": [], "urls": [], "focused": true, "profile": "@", "incognito": true }),
+            json!({ "request": "c2", "tabs": [], "urls": [], "focused": true, "state": "maximized", "bounds": { "x": 5, "width": 900 }, "profile": "@", "incognito": true }),
         );
         send(
             &host,
@@ -4365,8 +4396,12 @@ mod tests {
                     tabs: Vec::new(),
                     urls: vec!["https://x.test/".into()],
                     focused: false,
-                    state: crate::commands::ExtensionWindowState::Maximized,
+                    state: crate::commands::ExtensionWindowState::Normal,
                     popup: true,
+                    place: Some(crate::commands::WindowPlace {
+                        bounds: Rect::new(-20.0, 200.0, 420.0, 360.0),
+                        display: Some(65537),
+                    }),
                     profile: Some(profile),
                     incognito: false,
                 },
@@ -4375,8 +4410,9 @@ mod tests {
                     tabs: Vec::new(),
                     urls: Vec::new(),
                     focused: true,
-                    state: crate::commands::ExtensionWindowState::Normal,
+                    state: crate::commands::ExtensionWindowState::Maximized,
                     popup: false,
+                    place: None,
                     profile: Some(profile),
                     incognito: true,
                 },
@@ -4453,6 +4489,7 @@ mod tests {
                     done: Vec::new(),
                     active: Some(tab),
                     pinned: 0,
+                    size: None,
                 },
             )
             .unwrap();
@@ -5513,6 +5550,31 @@ mod tests {
     }
 
     #[test]
+    fn an_offered_tab_counts_as_opened_by_a_person_only_when_the_engine_says_so() {
+        let (engine, host, _, _) = desktop();
+        let events = engine.subscribe();
+        for (told, opened) in [
+            (json!(true), true),
+            (json!(false), false),
+            (json!(null), false),
+        ] {
+            events.drain();
+            let offer = json!({
+                "adopt": "offered:32", "url": "", "foreground": true, "window": false,
+                "profile": "", "opener": "", "parent": "0", "userGesture": told
+            });
+            send(&host, "tab.opened", offer);
+            let gestures: Vec<bool> = (events.drain().into_iter())
+                .filter_map(|event| match event {
+                    EngineEvent::TabOffered { offer } => Some(offer.user_gesture),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(gestures, [opened], "{told}");
+        }
+    }
+
+    #[test]
     fn an_offered_tab_says_whether_a_plain_mouse_click_opened_it() {
         let (engine, host, window, profile) = desktop();
         let events = engine.subscribe();
@@ -6305,7 +6367,7 @@ mod tests {
         let (engine, host, _, _) = desktop();
         let before = host.calls.lock().len();
         assert!(matches!(
-            engine.read_clipboard_text().block(),
+            engine.read_clipboard_text(false).block(),
             Err(EngineError::Unsupported(_))
         ));
         assert_eq!(host.calls.lock().len(), before);
@@ -6317,7 +6379,7 @@ mod tests {
             json!({ "text": "https://ardia.dev/" }),
         );
         assert_eq!(
-            engine.read_clipboard_text().block().unwrap(),
+            engine.read_clipboard_text(false).block().unwrap(),
             "https://ardia.dev/"
         );
         let (verb, args, _) = host.calls.lock().last().cloned().unwrap();
@@ -6325,9 +6387,49 @@ mod tests {
         assert_eq!(args, json!({ "op": "readClipboardText" }));
         script(&host, "engine.op", "", json!({}));
         assert!(matches!(
-            engine.read_clipboard_text().block(),
+            engine.read_clipboard_text(false).block(),
             Err(EngineError::BadReply(_))
         ));
+    }
+
+    #[test]
+    fn a_hidden_instance_shares_text_only_with_a_private_engine_clipboard() {
+        for (linux, capabilities, private) in [
+            (true, json!([]), false),
+            (true, json!(["ArdiaShell.extensionWindows"]), false),
+            (true, json!(["ArdiaShell.privateClipboard"]), true),
+            (false, json!(["ArdiaShell.privateClipboard"]), false),
+        ] {
+            let (engine, host, _, _) = desktop();
+            *host.linux.lock() = linux;
+            host.replies
+                .lock()
+                .insert("host.info:".into(), json!({ "capabilities": capabilities }));
+            script(
+                &host,
+                "engine.op",
+                "",
+                json!({ "ok": true, "text": "a page's words" }),
+            );
+            engine.write_private_clipboard_text("a link");
+            assert_eq!(
+                engine.read_clipboard_text(true).block().is_ok(),
+                private,
+                "{capabilities}"
+            );
+            let sent: Vec<Value> = host
+                .calls
+                .lock()
+                .iter()
+                .filter(|(verb, _, _)| verb == "engine.op")
+                .map(|(_, args, _)| args.clone())
+                .collect();
+            let shared = [
+                json!({ "op": "writeClipboardText", "text": "a link" }),
+                json!({ "op": "readClipboardText" }),
+            ];
+            assert_eq!(sent, if private { &shared[..] } else { &[] });
+        }
     }
 
     #[test]

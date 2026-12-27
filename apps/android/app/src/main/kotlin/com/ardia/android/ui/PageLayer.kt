@@ -167,7 +167,7 @@ internal fun BrowsingSurface(browser: Browser, page: Page?, miniPlayer: MiniPlay
         page?.state?.map { it.hasBottomBar }?.distinctUntilChanged()
     }
     val docked = dockedFlow?.collectAsState(initial = page?.state?.value?.hasBottomBar == true)?.value == true
-    BrowsingScaffold(browser, page, miniPlayer, pager, docked = docked, trayColor = trayColor) {
+    BrowsingScaffold(browser, page, miniPlayer, pager, pull = rememberDeckPull(browser, deckTransition), docked = docked, trayColor = trayColor) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -258,6 +258,7 @@ private fun BrowsingScaffold(
     page: Page?,
     miniPlayer: MiniPlayerView,
     pager: TabSwipeController,
+    pull: DeckPull,
     docked: Boolean,
     trayColor: Color?,
     content: @Composable () -> Unit,
@@ -313,7 +314,7 @@ private fun BrowsingScaffold(
                     .background(background),
             )
             Box(Modifier.fillMaxWidth()) {
-                BrowsingBar(browser, page, miniPlayer, pager, docked = docked, dockProgress = dockProgress)
+                BrowsingBar(browser, page, miniPlayer, pager, pull, docked = docked, dockProgress = dockProgress)
             }
         },
     ) { children, constraints ->
@@ -334,7 +335,7 @@ private fun BrowsingScaffold(
     }
 }
 
-private fun Modifier.blockPreviewTouches() = pointerInput(Unit) {
+internal fun Modifier.blockPreviewTouches() = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) awaitPointerEvent().changes.forEach { it.consume() }
     }
@@ -436,11 +437,12 @@ fun browsingBarPresentation(
 )
 
 @Composable
-fun BrowsingBar(
+internal fun BrowsingBar(
     browser: Browser,
     page: Page?,
     miniPlayer: MiniPlayerView,
     pager: TabSwipeController? = null,
+    pull: DeckPull? = null,
     docked: Boolean = false,
     dockProgress: Float = if (docked) 1f else 0f,
 ) {
@@ -553,7 +555,7 @@ fun BrowsingBar(
                                 onAddress = browser::editAddress,
                                 onMenu = browser::openPageMenu,
                                 onStep = browser::step,
-                                onSwipeUp = browser::showDeck,
+                                pull = pull,
                                 pager = pager,
                                 modifier = modifier,
                             )

@@ -12,16 +12,6 @@ import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
 import com.ardia.android.ArdiaRustApp
 import com.ardia.android.Launch
-import com.ardia.android.telemetry.Cancellable
-import com.ardia.android.telemetry.Counted
-import com.ardia.android.telemetry.DailyCounts
-import com.ardia.android.telemetry.DeviceFacts
-import com.ardia.android.telemetry.Environment
-import com.ardia.android.telemetry.NativeTelemetry
-import com.ardia.android.telemetry.Poster
-import com.ardia.android.telemetry.TelemetryGate
-import com.ardia.android.telemetry.TelemetryScheduler
-import com.ardia.android.telemetry.TelemetryStore
 import com.ardia.mobile.SettingKey
 import com.ardia.mobile.Transition
 import com.ardia.mobile.VisitInput
@@ -111,17 +101,6 @@ class ShadowLocationGrants {
     instrumentedPackages = ["androidx.webkit"],
 )
 class ExitClearReturnTest {
-    private class Kept : TelemetryStore {
-        val values = HashMap<String, String>()
-
-        override fun read(key: String): String? = values[key]
-
-        override fun write(key: String, value: String?) {
-            if (value == null) values.remove(key) else values[key] = value
-        }
-    }
-
-    private val counts = Kept()
     private val app = ArdiaRustApp().also {
         ReflectionHelpers.callInstanceMethod<Any>(it, "attach", ClassParameter.from(Context::class.java, RuntimeEnvironment.getApplication().baseContext))
     }
@@ -131,21 +110,6 @@ class ExitClearReturnTest {
     fun browse() {
         ShadowHeldCookies.cookies = HeldCookies()
         ShadowDeletion.confirms = true
-        val gate = TelemetryGate(
-            store = counts,
-            poster = Poster { error("nothing is sent") },
-            scheduler = object : TelemetryScheduler {
-                override fun schedule(delayMs: Long, run: () -> Unit) = Cancellable {}
-
-                override fun execute(run: () -> Unit) = Unit
-            },
-            canPost = { false },
-            newId = { "3f1f6c1e-8a53-4c7f-9d0a-5b1a2f6e7c11" },
-            device = { DeviceFacts("1.0.0", "14", Environment.Test) },
-            now = System::currentTimeMillis,
-        )
-        gate.load(true)
-        ReflectionHelpers.setStaticField(NativeTelemetry::class.java, "gate", gate)
         app.onCreate()
         runMainWhile { app.launch.value is Launch.Opening }
         browser = (app.launch.value as Launch.Ready).browser
@@ -162,7 +126,6 @@ class ExitClearReturnTest {
     @After
     fun stop() {
         app.scope.cancel()
-        ReflectionHelpers.setStaticField(NativeTelemetry::class.java, "gate", null)
     }
 
     private fun runMainWhile(isWaiting: () -> Boolean) {
@@ -196,7 +159,6 @@ class ExitClearReturnTest {
 
     private fun uncleared() = browser.store.flag(SettingKey.CLEAR_DATA_ON_EXIT_PENDING)
 
-    private fun counted() = DailyCounts.parse(counts.read(TelemetryStore.DAILY))?.counts?.get(Counted.DataClearedOnLeaving)
 
     @Test
     fun comingBackWhileTheExitClearRunsKeepsHistoryAndSiteData() {
@@ -205,7 +167,6 @@ class ExitClearReturnTest {
         assertNotNull("cookies", cookie())
         assertEquals("site data deletions", 0, ShadowSiteData.deletions)
         assertTrue(uncleared())
-        assertNull(counted())
     }
 
     @Test
@@ -228,7 +189,6 @@ class ExitClearReturnTest {
         assertNull(cookie())
         assertEquals(1, ShadowSiteData.deletions)
         assertEquals(false, uncleared())
-        assertEquals(1L, counted())
     }
 
     @Test
@@ -236,6 +196,5 @@ class ExitClearReturnTest {
         ShadowDeletion.confirms = false
         finish(leave())
         assertEquals("history", 0, visits())
-        assertNull("counted", counted())
     }
 }
