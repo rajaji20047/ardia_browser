@@ -286,13 +286,13 @@ fn present_ready(window_state: &Rc<Mutex<MacWindowState>>) {
         log.watch_input(drawable, input, frame);
     }
     let deferred_gesture = layout.deferred_gesture.take();
-    let presented_with_transaction = lock.renderer.presents_with_transaction();
     lock.renderer.set_presents_with_transaction(true);
     drop(lock);
-    let renewed = super::show_renewed_layer(window_state);
-    super::liquid_glass::with_disabled_actions(|| {
+    let renewed = super::liquid_glass::with_disabled_actions(|| {
         present.present();
+        let renewed = super::show_renewed_layer(window_state);
         native_views::apply_layout(window_state, layout);
+        renewed
     });
     let (metal_frames, in_gesture, wake_non_gesture) = {
         let mut lock = window_state.lock();
@@ -303,7 +303,7 @@ fn present_ready(window_state: &Rc<Mutex<MacWindowState>>) {
         let in_gesture = metal_frames
             .as_ref()
             .is_some_and(|frames| frames.is_in_gesture_mode());
-        let keep_transactional = presented_with_transaction || in_gesture;
+        let keep_transactional = lock.wants_raw_transaction_present();
         lock.renderer
             .set_presents_with_transaction(keep_transactional);
         if renewed && !in_gesture && lock.frame_demand.pending() {

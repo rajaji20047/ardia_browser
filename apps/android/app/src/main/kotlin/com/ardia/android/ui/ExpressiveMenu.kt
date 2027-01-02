@@ -56,6 +56,7 @@ internal class MenuItems {
 
     @Composable
     fun Content(containerColor: Color) {
+        LeavesIncognitoOutOfLongScreenshots()
         val visible = groups.filter { it.isNotEmpty() }
         Column(
             modifier = Modifier

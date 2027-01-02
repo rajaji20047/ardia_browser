@@ -13,6 +13,8 @@ import androidx.webkit.WebViewFeature
 import com.ardia.android.ArdiaRustApp
 import com.ardia.android.Launch
 import com.ardia.mobile.SettingKey
+import com.ardia.mobile.TabAction
+import com.ardia.mobile.TabOrigin
 import com.ardia.mobile.Transition
 import com.ardia.mobile.VisitInput
 import kotlinx.coroutines.CoroutineStart
@@ -137,9 +139,15 @@ class ExitClearReturnTest {
         }
     }
 
+    private fun storeTab(): String {
+        val request = OpenRequest(url = "https://archived.example/", title = null, origin = TabOrigin.TYPED, isPrivate = false, after = null, selecting = true, spaceId = null, received = null, pinnedKey = null)
+        return browser.store.apply(TabAction.Open(request))!!.opened!!.id
+    }
+
     private fun leave(): Job = app.scope.launch(start = CoroutineStart.UNDISPATCHED) { browser.clearOnLeaving() }
 
     private fun leaveAndComeBackBeforeAnythingIsDeleted(): Job {
+        storeTab()
         browser.showDeck()
         val back = app.scope.launch(Dispatchers.Unconfined) {
             browser.surface.first { it == Surface.Start }
@@ -196,5 +204,24 @@ class ExitClearReturnTest {
         ShadowDeletion.confirms = false
         finish(leave())
         assertEquals("history", 0, visits())
+    }
+
+    @Test
+    fun aTabArchivedWhileItsPageLoadsIsNotOpened() {
+        val id = storeTab()
+        browser.showTab(id)
+        browser.store.apply(TabAction.Archive(listOf(id), false))
+        runMainWhile { browser.surface.value != Surface.Start }
+        assertNull(browser.pageOf(id))
+    }
+
+    @Test
+    fun aTabArchivedRightAfterItOpensLeavesNoPage() {
+        val id = browser.openTab("https://archived.example/", TabOrigin.TYPED, isPrivate = false, select = false)!!
+        val kept = browser.openTab("https://kept.example/", TabOrigin.TYPED, isPrivate = false, select = false)!!
+        assertNotNull(browser.pageOf(id))
+        browser.store.apply(TabAction.Archive(listOf(id), false))
+        runMainWhile { browser.pageOf(id) != null }
+        assertNotNull(browser.pageOf(kept))
     }
 }
