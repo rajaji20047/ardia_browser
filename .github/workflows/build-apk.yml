@@ -52,7 +52,7 @@ jobs:
       - name: The Android SDK parts the build pins
         run: |
           set -euo pipefail
-          ndk="$(sed -n 's/^ndkVersion=//p' packages/mobile-core/android/core.properties)"
+          ndk="$(sed -n 's/.*ndkVersion = "\([^"]*\)".*/\1/p' apps/android/app/build.gradle.kts | head -1)"
           manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$manager" --licenses > /dev/null || true
           "$manager" --install "platforms;android-37.0" "build-tools;37.0.0" "platforms;android-36" "ndk;$ndk" > /dev/null
